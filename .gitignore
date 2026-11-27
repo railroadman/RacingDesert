@@ -25,3 +25,7 @@ coverage/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# AI planning docs (kept locally only)
+claude_dev/
+prompt.md
