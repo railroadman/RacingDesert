@@ -1,0 +1,390 @@
+{
+  "version": 1,
+  "note": "Track geometry. Closed centripetal Catmull-Rom (THREE.CatmullRomCurve3, closed=true, curveType=centripetal, arcLengthDivisions) through points [x,z], y=0. u = arc-length fraction (curve.getPointAt). offset > 0 = right of driving direction. Do not edit geometry.",
+  "units": "meters",
+  "width": 16,
+  "laps": 3,
+  "curve": {
+    "type": "catmullrom",
+    "curveType": "centripetal",
+    "closed": true,
+    "arcLengthDivisions": 4000
+  },
+  "length": 1101.21,
+  "points": [
+    [-66, 132],
+    [0, 132],
+    [66, 132],
+    [118.8, 121],
+    [151.8, 81.4],
+    [158.4, 22],
+    [158.4, -33],
+    [158.4, -88],
+    [145.2, -132],
+    [103.4, -158.4],
+    [44, -160.6],
+    [-11, -160.6],
+    [-61.6, -160.6],
+    [-110, -154],
+    [-134.2, -132],
+    [-138.6, -99],
+    [-127.6, -61.6],
+    [-145.2, -19.8],
+    [-160.6, 17.6],
+    [-162.8, 55],
+    [-160.6, 94.6],
+    [-138.6, 123.2],
+    [-103.4, 134.2]
+  ],
+  "start": {
+    "u": 0.03,
+    "s": 33,
+    "direction": "increasing-u"
+  },
+  "grid": [
+    {
+      "back": 8,
+      "offset": -3.5
+    },
+    {
+      "back": 8,
+      "offset": 3.5
+    },
+    {
+      "back": 16,
+      "offset": -3.5
+    },
+    {
+      "back": 16,
+      "offset": 3.5
+    }
+  ],
+  "checkpoints": [
+    0.28,
+    0.53,
+    0.78
+  ],
+  "sections": [
+    {
+      "type": "start",
+      "from": 0.9691,
+      "to": 0.1235,
+      "sFrom": 1067.2,
+      "sTo": 136
+    },
+    {
+      "type": "refinery",
+      "from": 0.1235,
+      "to": 0.2807,
+      "sFrom": 136,
+      "sTo": 309.1
+    },
+    {
+      "type": "factory",
+      "from": 0.2807,
+      "to": 0.3515,
+      "sFrom": 309.1,
+      "sTo": 387.1,
+      "hallLength": 78
+    },
+    {
+      "type": "refinery",
+      "from": 0.3515,
+      "to": 0.5204,
+      "sFrom": 387.1,
+      "sTo": 573.1
+    },
+    {
+      "type": "bridge",
+      "from": 0.5204,
+      "to": 0.5931,
+      "sFrom": 573.1,
+      "sTo": 653.1,
+      "deck": "concrete",
+      "truss": true
+    },
+    {
+      "type": "canyon",
+      "from": 0.5931,
+      "to": 0.8283,
+      "sFrom": 653.1,
+      "sTo": 912.2
+    },
+    {
+      "type": "jump",
+      "from": 0.8283,
+      "to": 0.8992,
+      "sFrom": 912.2,
+      "sTo": 990.2
+    },
+    {
+      "type": "start",
+      "from": 0.8992,
+      "to": 0.9691,
+      "sFrom": 990.2,
+      "sTo": 1067.2
+    }
+  ],
+  "barriers": [
+    {
+      "from": 0.9691,
+      "to": 0.1235,
+      "side": "both",
+      "kind": "tires"
+    },
+    {
+      "from": 0.1235,
+      "to": 0.2807,
+      "side": "both",
+      "kind": "concrete"
+    },
+    {
+      "from": 0.2807,
+      "to": 0.3515,
+      "side": "both",
+      "kind": "wall"
+    },
+    {
+      "from": 0.3515,
+      "to": 0.5204,
+      "side": "both",
+      "kind": "concrete"
+    },
+    {
+      "from": 0.5204,
+      "to": 0.5931,
+      "side": "both",
+      "kind": "truss"
+    },
+    {
+      "from": 0.5931,
+      "to": 0.8283,
+      "side": "both",
+      "kind": "rocks"
+    },
+    {
+      "from": 0.8283,
+      "to": 0.8992,
+      "side": "both",
+      "kind": "tires"
+    },
+    {
+      "from": 0.8992,
+      "to": 0.9691,
+      "side": "both",
+      "kind": "tires"
+    }
+  ],
+  "ramps": [
+    {
+      "u": 0.8491,
+      "s": 935,
+      "length": 9,
+      "height": 1.1,
+      "width": 14,
+      "offset": 0
+    }
+  ],
+  "barrels": [
+    {
+      "u": 0.0054,
+      "s": 6,
+      "offset": -6.2
+    },
+    {
+      "u": 0.0073,
+      "s": 8,
+      "offset": -6.4
+    },
+    {
+      "u": 0.0781,
+      "s": 86,
+      "offset": 6.3
+    },
+    {
+      "u": 0.0799,
+      "s": 88,
+      "offset": 6
+    },
+    {
+      "u": 0.0808,
+      "s": 89,
+      "offset": 6.4
+    },
+    {
+      "u": 0.1717,
+      "s": 189,
+      "offset": -5.8
+    },
+    {
+      "u": 0.2361,
+      "s": 260.1,
+      "offset": 6.2
+    },
+    {
+      "u": 0.238,
+      "s": 262.1,
+      "offset": 5.6
+    },
+    {
+      "u": 0.2916,
+      "s": 321.1,
+      "offset": -6
+    },
+    {
+      "u": 0.2934,
+      "s": 323.1,
+      "offset": -6.4
+    },
+    {
+      "u": 0.3097,
+      "s": 341.1,
+      "offset": 5.8
+    },
+    {
+      "u": 0.3279,
+      "s": 361.1,
+      "offset": -5.5
+    },
+    {
+      "u": 0.3297,
+      "s": 363.1,
+      "offset": -6.3
+    },
+    {
+      "u": 0.3415,
+      "s": 376.1,
+      "offset": 6
+    },
+    {
+      "u": 0.4623,
+      "s": 509.1,
+      "offset": 6
+    },
+    {
+      "u": 0.5077,
+      "s": 559.1,
+      "offset": -6
+    },
+    {
+      "u": 0.5095,
+      "s": 561.1,
+      "offset": -6.3
+    },
+    {
+      "u": 0.6258,
+      "s": 689.1,
+      "offset": 6
+    },
+    {
+      "u": 0.7048,
+      "s": 776.2,
+      "offset": -6
+    },
+    {
+      "u": 0.7502,
+      "s": 826.2,
+      "offset": 5.8
+    },
+    {
+      "u": 0.7866,
+      "s": 866.2,
+      "offset": -6.2
+    },
+    {
+      "u": 0.8174,
+      "s": 900.2,
+      "offset": 6.2
+    },
+    {
+      "u": 0.8156,
+      "s": 898.2,
+      "offset": 5.6
+    },
+    {
+      "u": 0.9219,
+      "s": 1015.2,
+      "offset": 6
+    }
+  ],
+  "pickups": [
+    {
+      "u": 0.069,
+      "s": 76,
+      "offset": -4,
+      "type": "ammo"
+    },
+    {
+      "u": 0.069,
+      "s": 76,
+      "offset": 0,
+      "type": "rocket"
+    },
+    {
+      "u": 0.069,
+      "s": 76,
+      "offset": 4,
+      "type": "nitro"
+    },
+    {
+      "u": 0.1998,
+      "s": 220,
+      "offset": 0,
+      "type": "repair"
+    },
+    {
+      "u": 0.3642,
+      "s": 401.1,
+      "offset": -3,
+      "type": "rocket"
+    },
+    {
+      "u": 0.3642,
+      "s": 401.1,
+      "offset": 3,
+      "type": "mine"
+    },
+    {
+      "u": 0.4896,
+      "s": 539.1,
+      "offset": 0,
+      "type": "ammo"
+    },
+    {
+      "u": 0.6176,
+      "s": 680.1,
+      "offset": -3,
+      "type": "repair"
+    },
+    {
+      "u": 0.6176,
+      "s": 680.1,
+      "offset": 3,
+      "type": "nitro"
+    },
+    {
+      "u": 0.772,
+      "s": 850.2,
+      "offset": 0,
+      "type": "rocket"
+    },
+    {
+      "u": 0.8856,
+      "s": 975.2,
+      "offset": -3,
+      "type": "mine"
+    },
+    {
+      "u": 0.8856,
+      "s": 975.2,
+      "offset": 3,
+      "type": "ammo"
+    },
+    {
+      "u": 0.95,
+      "s": 1046.2,
+      "offset": 0,
+      "type": "nitro"
+    }
+  ]
+}

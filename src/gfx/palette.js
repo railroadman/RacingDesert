@@ -1,0 +1,37 @@
+// Shared art palette (sRGB hex). Warm rust-orange desert, see SPEC.md §2.2.
+export const PALETTE = {
+  sand: '#c8743c',
+  sandLight: '#d9925a',
+  sandPale: '#e2ad7c',
+  sandDark: '#a85a2c',
+  dirtRoad: '#b8693a',
+  rock: '#c47248',
+  rockLight: '#dc9268',
+  rockDark: '#9c5236',
+  riverbed: '#d6a273',
+  concrete: '#b3a391',
+  concreteDark: '#8a7c6c',
+  rust: '#8a3f1f',
+  rustLight: '#b5562a',
+  rustDark: '#5c2a16',
+  steel: '#5a4c44',
+  steelDark: '#3a302b',
+  tire: '#1d1a18',
+  hazardYellow: '#e8b31c',
+  hazardBlack: '#1e1a16',
+  red: '#c8322a',
+  white: '#efe6da',
+  wood: '#8a5a34',
+  fog: '#d99a68',
+  sun: '#ffd2a1',
+  hemiSky: '#ffd8b0',
+  hemiGround: '#7a3a1e',
+  aoTint: '#2a120a',
+};
+
+export const RACERS = [
+  { id: 'player', name: 'Ты', kind: 'buggy', color: '#3fa59a', accent: '#c9622c', personality: null },
+  { id: 'rhino', name: 'Носорог', kind: 'pickup', color: '#b83a26', accent: '#2a2420', personality: 'aggressive' },
+  { id: 'varan', name: 'Варан', kind: 'armored', color: '#d9a83a', accent: '#4a3a2a', personality: 'cautious' },
+  { id: 'hornet', name: 'Шершень', kind: 'racer', color: '#e8742a', accent: '#151210', personality: 'fast' },
+];

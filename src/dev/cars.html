@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Cars preview</title>
+</head>
+<body>
+  <script type="module">
+    // Car model preview. URL: ?only=buggy|pickup|armored|racer  ?heading=<rad>  ?anim=1 (+ stage params ?view= ?dist= ?yaw=)
+    import * as THREE from 'three';
+    import { createStage } from './stage.js';
+    import { RACERS } from '../gfx/palette.js';
+    import { createCarModel, createDebrisParts, CAR_DIM } from '../vehicles/CarModel.js';
+
+    const params = new URLSearchParams(location.search);
+    const stage = createStage({ view: 'game', dist: 30 });
+    const only = params.get('only');
+    const heading = params.has('heading') ? +params.get('heading') : 1.15;
+    const anim = params.get('anim') === '1';
+    const cars = [];
+
+    function place(car, x, z, yaw = heading) {
+      car.root.position.set(x, CAR_DIM.rideHeight, z);
+      car.root.rotation.y = yaw;
+      stage.scene.add(car.root);
+      cars.push(car);
+      return car;
+    }
+
+    if (only) {
+      const r = RACERS.find((q) => q.kind === only || q.id === only) || RACERS[0];
+      place(createCarModel(r.kind, r), 0, 0);
+    } else {
+      RACERS.forEach((r, i) => place(createCarModel(r.kind, r), -8.4 + i * 5.6, -3.2));
+      const dmg = place(createCarModel('pickup', RACERS[1]), -5.6, 2.2);
+      dmg.setDamage(0.7);
+      const ch = place(createCarModel('buggy', RACERS[0]), 0, 2.2);
+      ch.setCharred(true);
+      const gh = place(createCarModel('racer', RACERS[3]), 5.6, 2.2);
+      gh.setGhost(0.45);
+      createDebrisParts('buggy', RACERS[0]).forEach((p, i) => {
+        p.mesh.position.set(-8 + i * 3.2, p.halfExtents.y, 6.8);
+        p.mesh.rotation.y = 0.4 * i;
+        stage.scene.add(p.mesh);
+      });
+      // other kinds' debris: just verify they build
+      for (const r of RACERS.slice(1)) createDebrisParts(r.kind, r);
+    }
+
+    let meshes = 0;
+    cars[0].root.traverse((o) => { if (o.isMesh) meshes++; });
+    window.__carStats = { meshesPerCar: meshes, cars: cars.length };
+
+    stage.onUpdate((dt, t) => {
+      if (!anim) return;
+      for (const c of cars) {
+        c.wheels.forEach((w, i) => {
+          w.spin.rotation.x += dt * 6;
+          if (i < 2) w.pivot.rotation.y = Math.sin(t) * 0.5;
+        });
+      }
+      cars[cars.length - 1].setGhost?.(Math.sin(t * 12) > 0 ? 0.35 : 1);
+    });
+    stage.start();
+  </script>
+</body>
+</html>

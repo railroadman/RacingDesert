@@ -1,0 +1,27 @@
+# dependencies / build
+node_modules/
+dist/
+.vite/
+coverage/
+
+# local screenshots, probes and logs
+.shots/
+.superpowers/
+*.log
+
+# environment and secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# editor / AI tool local settings
+.claude/settings.local.json
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

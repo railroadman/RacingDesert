@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>HUD preview</title>
+  <link rel="icon" href="data:," />
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #b8693a; }
+    #bg { position: fixed; inset: 0;
+      background:
+        linear-gradient(115deg, transparent 38%, rgba(70, 40, 25, 0.35) 38.5%, #a9876a 39%, #b39478 52%, rgba(70, 40, 25, 0.35) 52.5%, transparent 53%),
+        radial-gradient(ellipse at 20% 70%, #a0482a 0, transparent 35%),
+        radial-gradient(ellipse at 80% 20%, #d9925a 0, transparent 40%),
+        #c8743c; }
+    /* concept: game viewport between the stream bars (x 0..869, y 37..452 of 1536x864) stretched to the window */
+    #bg.concept { background: url(/concepts/race3.png) no-repeat 0 -8.916vh / 176.75vw 208.19vh; }
+    /* frame: whole 16:9 video frame (x 0..869, y 0..489), uniform scale */
+    #bg.frame { background: url(/concepts/race3.png) no-repeat 0 0 / 176.75vw auto; }
+  </style>
+</head>
+<body>
+  <div id="bg"></div>
+  <div id="hud-root"></div>
+  <script type="module">
+    // Keys: 1 rocket warning, 2 wrecked, 3 wrong way, 4 notify, 5 banner, 6 countdown, M menu, P pause, F results.
+    // URL: ?bg=concept|frame  ?screen=menu|results|pause|countdown
+    import * as THREE from 'three';
+    import track from '../../track.json';
+    import { RACERS } from '../gfx/palette.js';
+    import { HUD } from '../ui/HUD.js';
+
+    const q = new URLSearchParams(location.search);
+    if (q.get('bg')) document.getElementById('bg').className = q.get('bg');
+
+    const curve = new THREE.CatmullRomCurve3(track.points.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal');
+    curve.arcLengthDivisions = 4000;
+    const poly = curve.getSpacedPoints(400).slice(0, -1).map((v) => [v.x, v.z]);
+    const sp = curve.getPointAt(track.start.u), sd = curve.getTangentAt(track.start.u);
+    const L = curve.getLength();
+
+    const hud = new HUD(document.getElementById('hud-root'), {
+      trackPolyline: poly, startPoint: [sp.x, sp.z], startDir: [sd.x, sd.z],
+      racers: RACERS.map(({ id, name, color }) => ({ id, name, color })),
+    });
+    window.hud = hud;
+
+    // ---- fake race ----
+    const cars = RACERS.map((r, i) => ({ ...r, d: track.start.u * L - [8, 8, 16, 16][i], base: [31, 32.5, 30, 33.5][i], ph: i * 1.7 }));
+    const player = cars[0];
+    let t = 0, last = performance.now(), lapStart = 0, bestLap = null, lap = 1;
+    let mg = 180, rocket = 0, mine = 1, wrecked = false, rocketOn = false, wrongOn = false;
+
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      t += dt;
+      for (const c of cars) c.d += (c.base + Math.sin(t * 0.7 + c.ph) * 5) * dt * (c === player && wrecked ? 0.15 : 1);
+      const order = [...cars].sort((a, b) => b.d - a.d);
+      const pos = order.indexOf(player) + 1;
+      const pl = Math.floor((player.d - track.start.u * L) / L) + 1;
+      if (pl > lap) { lap = pl; const lt = t - lapStart; bestLap = bestLap == null ? lt : Math.min(bestLap, lt); lapStart = t; hud.banner(lap === 3 ? 'ПОСЛЕДНИЙ КРУГ' : `КРУГ ${lap}`, '', 1800); }
+      if (Math.floor(t * 12.5) % 9 < 4) mg = Math.max(0, mg - dt * 6); else if (mg < 60) mg = 180;
+      rocket = Math.floor(t / 4) % 3;
+      const ahead = pos > 1 ? order[pos - 2] : order[1];
+      const speed = Math.max(0, 72 + 62 * Math.sin(t * 0.55) + 6 * Math.sin(t * 3.1));
+      hud.update({
+        position: pos, total: 4, lap: Math.min(lap, 3), laps: 3,
+        health: wrecked ? 0 : 100 - ((t * 4) % 92),
+        ammo: { mg: Math.round(mg), rocket, mine },
+        nitro: 0.5 + 0.5 * Math.sin(t * 0.8), speedKmh: wrecked ? 0 : speed,
+        raceTime: t, lapTime: t - lapStart, bestLap,
+        ahead: { name: ahead.name, dist: Math.abs(ahead.d - player.d) },
+        cars: cars.map((c) => {
+          const u = (((c.d / L) % 1) + 1) % 1, p = curve.getPointAt(u), tg = curve.getTangentAt(u);
+          return { id: c.id, x: p.x, z: p.z, heading: Math.atan2(tg.x, tg.z), wrecked: c === player && wrecked, isPlayer: c === player };
+        }),
+        standings: order.map((c) => ({ id: c.id, name: c.name, color: c.color, gap: order[0].d - c.d, isPlayer: c === player, wrecked: c === player && wrecked })),
+      });
+      requestAnimationFrame(frame);
+    }
+
+    const NOTES = [
+      ['<b>Варан</b> уничтожен! +100 $', 'reward'],
+      ['<b>Носорог</b> уничтожил <b>Шершень</b>', 'kill'],
+      ['Ремкомплект +35', 'info'],
+      ['<b>Шершень</b> уничтожил <b>Ты</b>', 'kill'],
+    ];
+    let ni = 0;
+    const note = () => { const [h, k] = NOTES[ni++ % NOTES.length]; hud.notify(h, k); };
+    const setWrecked = (on) => { wrecked = on; hud.showWrecked(on); };
+    const setRocket = (on) => { rocketOn = on; hud.setRocketWarning(on); };
+    const results = () => hud.showResults([
+      { place: 1, name: 'Носорог', color: RACERS[1].color, isPlayer: false, time: 128.42, bestLap: 41.18, kills: 3, money: 800 },
+      { place: 2, name: 'Ты', color: RACERS[0].color, isPlayer: true, time: 131.07, bestLap: 42.05, kills: 2, money: 500 },
+      { place: 3, name: 'Шершень', color: RACERS[3].color, isPlayer: false, time: 133.9, bestLap: 40.77, kills: 0, money: 150 },
+      { place: 4, name: 'Варан', color: RACERS[2].color, isPlayer: false, time: null, bestLap: 44.6, kills: 1, money: 150 },
+    ], () => hud.setVisible(true));
+
+    addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === '1') setRocket(!rocketOn);
+      else if (k === '2') setWrecked(!wrecked);
+      else if (k === '3') { wrongOn = !wrongOn; hud.setWrongWay(wrongOn); }
+      else if (k === '4') note();
+      else if (k === '5') hud.banner('ПОСЛЕДНИЙ КРУГ', '', 1800);
+      else if (k === '6') hud.countdown(() => console.log('countdown done'));
+      else if (k === 'm') { hud.setVisible(false); hud.showMenu(RACERS, () => { hud.setVisible(true); hud.countdown(); }); }
+      else if (k === 'p') hud.showPause(() => {}, () => {});
+      else if (k === 'f') { hud.setVisible(false); results(); }
+    });
+
+    const screen = q.get('screen');
+    if (screen === 'menu') { hud.setVisible(false); hud.showMenu(RACERS, () => { hud.setVisible(true); hud.countdown(); }); }
+    else if (screen === 'results') { hud.setVisible(false); results(); }
+    else if (screen === 'pause') hud.showPause(() => {}, () => {});
+    else if (screen === 'countdown') { const loop = () => hud.countdown(() => setTimeout(loop, 1500)); loop(); }
+    else {
+      // demo timeline: race3-like state first (wrecked + kill + rocket warning), then cycles
+      setTimeout(() => hud.notify('<b>Шершень</b> уничтожил <b>Ты</b>', 'kill'), 100);
+      setTimeout(() => setRocket(true), 250);
+      setWrecked(true);
+      setInterval(note, 2600);
+      setInterval(() => setRocket(!rocketOn), 5200);
+      setInterval(() => setWrecked(!wrecked), 4500);
+    }
+
+    requestAnimationFrame(frame);
+    document.fonts.ready.then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+      window.__ready = true;
+    })));
+  </script>
+</body>
+</html>

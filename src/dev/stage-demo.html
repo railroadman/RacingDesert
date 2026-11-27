@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Stage demo</title>
+</head>
+<body>
+  <script type="module">
+    import * as THREE from 'three';
+    import { createStage } from './stage.js';
+    const stage = createStage({ view: 'game' });
+    const box = new THREE.Mesh(new THREE.BoxGeometry(2, 1.4, 4.2), new THREE.MeshStandardMaterial({ color: '#3fa59a', roughness: 0.7 }));
+    box.position.y = 0.7;
+    box.castShadow = true;
+    stage.scene.add(box);
+    const fire = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 2, 0.6) }));
+    fire.position.set(6, 1, 0);
+    stage.scene.add(fire);
+    stage.onUpdate((dt, t) => { box.rotation.y = t * 0.5; });
+    stage.start();
+  </script>
+</body>
+</html>
