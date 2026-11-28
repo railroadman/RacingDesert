@@ -18,7 +18,7 @@ export const CAR_PARAMS = {
   damperC: 2400,
   antiRoll: 9000,
   maxSuspForce: 32000,
-  engineForce: 13000,
+  engineForce: 14500,
   topSpeed: 35,
   nitroForceMul: 1.55,
   nitroTopSpeed: 42,
@@ -28,17 +28,17 @@ export const CAR_PARAMS = {
   reverseTopSpeed: 10,
   engineBrake: 55,
   muFront: 2.1, // arcade grip: front saturates first, so lateral accel ≈ muFront·g
-  muRear: 2.0,
+  muRear: 2.4,
   handbrakeRearMul: 0.35,
-  slideRearMul: 0.8,
-  slideAngle: 0.22,
+  slideRearMul: 0.9,
+  slideAngle: 0.3,
   cornering: 14000,
   rolling: 4,
   drag: 0.42,
   downforce: 1.2,
   steerMaxLow: 0.62,
-  steerMaxHigh: 0.2,
-  steerRate: 10,
+  steerMaxHigh: 0.25,
+  steerRate: 12,
   forceLift: 0.55,
   airRighting: 2600,
   airYaw: 900,
@@ -138,6 +138,7 @@ export class Car {
   preStep(dt) {
     const p = this.p, c = this.controls, body = this.body;
     const t = body.translation(), v = body.linvel();
+    this._savePrevPose();
     const { fwd, up, left } = this.basis();
     this._vBefore.set(v.x, v.y, v.z);
     this._impulse.set(0, 0, 0);
@@ -321,12 +322,25 @@ export class Car {
   }
 
   /** Copy physics state to the visual model (if any). */
-  syncVisual(dt) {
+  /** Remember the pose before a physics step, for render interpolation. */
+  _savePrevPose() {
+    const t = this.body.translation(), r = this.body.rotation();
+    (this._prevPos ||= new THREE.Vector3()).set(t.x, t.y, t.z);
+    (this._prevRot ||= new THREE.Quaternion()).set(r.x, r.y, r.z, r.w);
+  }
+
+  /** alpha: 0..1 between the previous and current physics pose; 1 (default) also resets the previous pose (teleports). */
+  syncVisual(dt, alpha = 1) {
     const m = this.model;
     if (!m) return;
     const t = this.body.translation(), r = this.body.rotation();
+    if (alpha >= 1 || !this._prevPos) this._savePrevPose();
     m.root.position.set(t.x, t.y, t.z);
     m.root.quaternion.set(r.x, r.y, r.z, r.w);
+    if (alpha < 1) {
+      m.root.position.lerpVectors(this._prevPos, m.root.position, alpha);
+      m.root.quaternion.slerpQuaternions(this._prevRot, m.root.quaternion, alpha);
+    }
     for (let i = 0; i < 4; i++) {
       const ws = this.wheelState[i], w = m.wheels[i];
       w.pivot.position.y = this.p.attachY - ws.len;

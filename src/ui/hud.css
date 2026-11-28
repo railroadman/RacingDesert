@@ -33,9 +33,10 @@
 
 .hud-g { position: absolute; padding: 24px; transform: scale(var(--s)); }
 .hud-tl { left: 0; top: 0; transform-origin: 0 0; }
-.hud-tr { right: 0; top: 0; transform-origin: 100% 0; }
+.hud-tr { right: 0; top: 0; padding: 8px 12px; transform-origin: 100% 0; transform: scale(calc(var(--s) * 0.6)); }
 .hud-bl { left: 0; bottom: 0; transform-origin: 0 100%; }
-.hud-br { right: 0; bottom: 0; transform-origin: 100% 100%; }
+.hud-br { right: 0; bottom: 0; transform-origin: 100% 100%; transform: scale(calc(var(--s) * 0.55)); }
+.hud-bc { left: 50%; bottom: 0; padding: 10px; transform: translateX(-50%) scale(var(--s)); transform-origin: 50% 100%; }
 .hud-tc {
   left: 50%; top: 0; transform: translateX(-50%) scale(var(--s)); transform-origin: 50% 0;
   display: flex; flex-direction: column; align-items: center;
@@ -71,18 +72,18 @@
 }
 .hud-ahead.is-up .tri { transform: rotate(180deg); }
 
-/* --- weapon plates --- */
-.hud-weapons { display: flex; flex-direction: column; align-items: flex-start; gap: 19px; margin-top: 20px; }
-.hud-plate { position: relative; display: flex; align-items: center; width: 315px; height: 66px; padding: 0 19px 0 25px; }
-.hud-plate .ico { flex: none; width: 92px; height: 28px; color: #fff; }
-.hud-plate .cnt { display: inline-block; margin-left: 22px; font-size: 40px; font-weight: 700; line-height: 1; transform-origin: 30% 50%; }
-.hud-plate .hud-key { margin-left: auto; }
-.hud-plate .fill { position: absolute; left: 16px; right: 16px; bottom: 6px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.05); overflow: hidden; }
+/* --- weapon plates (thin single row, bottom centre) --- */
+.hud-weapons { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+.hud-plate { position: relative; display: flex; align-items: center; width: 150px; height: 34px; padding: 0 8px 0 10px; border-radius: 8px; }
+.hud-plate .ico { flex: none; width: 46px; height: 16px; color: #fff; }
+.hud-plate .cnt { display: inline-block; margin-left: 8px; font-size: 22px; font-weight: 700; line-height: 1; transform-origin: 30% 50%; }
+.hud-plate .hud-key { margin-left: auto; height: 20px; min-width: 22px; padding: 0 5px; font-size: 12px; border-width: 1px; border-radius: 4px; }
+.hud-plate .fill { position: absolute; left: 8px; right: 8px; bottom: 3px; height: 2px; border-radius: 2px; background: rgba(255, 255, 255, 0.05); overflow: hidden; }
 .hud-plate .fill b { display: block; height: 100%; background: var(--accent); opacity: 0.75; }
 .hud-plate.is-empty .ico, .hud-plate.is-empty .cnt { opacity: 0.38; }
-.hud-plate-nitro { width: 406px; height: 61px; padding-right: 20px; }
-.hud-nitro { width: 144px; height: 16px; margin-left: 22px; border-radius: 8px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
-.hud-nitro b { display: block; height: 100%; border-radius: 8px; background: linear-gradient(#a8e0ff, var(--nitro) 55%, #3a94de); box-shadow: 0 0 10px rgba(90, 184, 255, 0.6); }
+.hud-plate-nitro { width: 200px; height: 34px; padding-right: 8px; }
+.hud-nitro { width: 80px; height: 10px; margin-left: 8px; border-radius: 5px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+.hud-nitro b { display: block; height: 100%; border-radius: 5px; background: linear-gradient(#a8e0ff, var(--nitro) 55%, #3a94de); box-shadow: 0 0 8px rgba(90, 184, 255, 0.6); }
 
 /* --- timer + notifications --- */
 .hud-timer { width: 302px; padding: 12px 0 15px; text-align: center; }

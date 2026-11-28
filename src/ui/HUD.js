@@ -30,7 +30,7 @@ export class HUD {
     const tl = el('div', 'hud-g hud-tl', this.race);
     const st = el('div', 'hud-panel hud-status', tl,
       '<div class="hud-posrow"><span class="hud-pos">1</span><span class="hud-pos-total">/4</span>' +
-      '<i class="hud-div"></i><span class="hud-lap">КРУГ 1/3</span></div>' +
+      '<i class="hud-div"></i><span class="hud-lap">КРУГ 1/5</span></div>' +
       `<div class="hud-hp">${'<i></i>'.repeat(10)}</div>` +
       '<div class="hud-ahead"><i class="tri"></i><span></span></div>');
     this.posEl = st.querySelector('.hud-pos');
@@ -42,7 +42,8 @@ export class HUD {
     this.aheadTxt = this.aheadEl.querySelector('span');
 
     // weapons + nitro
-    const wp = el('div', 'hud-weapons', tl);
+    const bc = el('div', 'hud-g hud-bc', this.race);
+    const wp = el('div', 'hud-weapons', bc);
     this.plates = {};
     for (const [id, key] of [['mg', 'J'], ['rocket', 'K'], ['mine', 'L']]) {
       const p = el('div', 'hud-panel hud-plate', wp,

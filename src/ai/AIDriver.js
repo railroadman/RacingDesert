@@ -9,7 +9,7 @@ const RAMP_AIR = 30; // metres covered on the ramp + in the air, where the car c
 const clamp = THREE.MathUtils.clamp;
 
 export const PERSONAS = {
-  aggressive: { aLat: 9.5, decel: 9.5, line: 0.6, ram: true, mg: 'always', rocket: 'eager', mine: 'tail', nitro: 'ram' },
+  aggressive: { aLat: 9.5, decel: 9.5, line: 0.7, ram: true, mg: 'always', rocket: 'eager', mine: 'tail', nitro: 'ram' },
   cautious: { aLat: 8.0, decel: 8.0, line: 0.9, ram: false, mg: 'clear', rocket: 'rare', mine: 'tail', nitro: 'full', keepAway: true },
   fast: { aLat: 9.5, decel: 10.0, line: 1.0, ram: false, mg: 'rare', rocket: 'leader', mine: 'rare', nitro: 'straight' },
   autopilot: { aLat: 9.0, decel: 9.5, line: 0.9, ram: false, mg: 'always', rocket: 'eager', mine: 'tail', nitro: 'straight' },
@@ -17,7 +17,8 @@ export const PERSONAS = {
 
 /** Car parameter overrides per personality (SPEC §9: fast = +7% power, +5% top speed). */
 export const PERSONA_CAR_PARAMS = {
-  fast: { engineForce: 13000 * 1.07, topSpeed: 35 * 1.05, nitroTopSpeed: 42 * 1.05 },
+  fast: { engineForce: 14500 * 1.07, topSpeed: 35 * 1.05, nitroTopSpeed: 42 * 1.05 },
+  aggressive: { engineForce: 14500 * 1.04 }, // rhino: heavy-hitter, slight power edge so it can keep up after rams
 };
 
 export class AIDriver {
@@ -32,6 +33,7 @@ export class AIDriver {
     this.personaName = persona;
     this.P = PERSONAS[persona] || PERSONAS.autopilot;
     this.baseEngine = car.p.engineForce;
+    this.baseTop = car.p.topSpeed; this.baseNitroTop = car.p.nitroTopSpeed;
     this.stuckT = 0;
     this.stuckAccum = 0;
     this.reverseT = 0;
@@ -51,6 +53,7 @@ export class AIDriver {
     this.stuckT = this.stuckAccum = this.reverseT = 0;
     this.ramTarget = null;
     this.car.p.engineForce = this.baseEngine;
+    this.car.p.topSpeed = this.baseTop; this.car.p.nitroTopSpeed = this.baseNitroTop;
   }
 
   update(dt) {
@@ -111,7 +114,7 @@ export class AIDriver {
     if (err < 0 || car.rearSliding || Math.abs(steer) > 0.25) nitro = false; // no boost while sliding / turning
 
     // ---- stuck handling
-    const racing = g.state === 'racing';
+    const racing = (g.state === 'racing' || g.state === 'finished') && !car.finished; // keep unsticking after the player finished
     if (racing && this.reverseT <= 0) {
       if (absV < 1.5 && throttle > 0.5) this.stuckT += dt; else this.stuckT = Math.max(0, this.stuckT - dt * 2);
       if (this.stuckT > 1.2) { this.reverseT = 1.0; this.reverseSteer = -Math.sign(steer || 1); this.stuckT = 0; }
@@ -127,11 +130,12 @@ export class AIDriver {
 
     c.throttle = throttle; c.brake = brake; c.steer = steer; c.nitro = nitro;
 
-    // ---- rubber band (±5% when > 150 m from the player)
-    const pl = g.player;
-    if (pl && pl !== car && pl.raceDist != null && car.raceDist != null) {
-      const gap = car.raceDist - pl.raceDist;
-      car.p.engineForce = this.baseEngine * (gap > 150 ? 0.95 : gap < -150 ? 1.05 : 1);
+    // ---- rubber band: keeps the pack together (±7% power/top speed vs. the mean race distance of all other cars)
+    let sum = 0, n = 0;
+    for (const o of g.cars) if (o !== car && o.raceDist != null) { sum += o.raceDist; n++; }
+    if (n && car.raceDist != null) {
+      const k = 1 - clamp((car.raceDist - sum / n) / 150, -1, 1) * 0.07;
+      car.p.engineForce = this.baseEngine * k; car.p.topSpeed = this.baseTop * k; car.p.nitroTopSpeed = this.baseNitroTop * k;
     }
 
     // metrics
@@ -200,13 +204,15 @@ export class AIDriver {
   }
 
   _findRamTarget(pos, fwd) {
+    // ram only where it costs little: not in corners (chasing a car there throws away the racing line)
+    if (Math.abs(this.game.track.curvatureAt(this.car.u)) > 0.008) return null;
     let best = null, bs = Infinity;
     for (const o of this.game.cars) {
       if (o === this.car || !o.alive || o.ghost) continue;
       const p = o.body.translation();
       const dx = p.x - pos.x, dz = p.z - pos.z, d = Math.hypot(dx, dz);
-      if (d > 30 || d < 1) continue;
-      if ((dx * fwd.x + dz * fwd.z) / d < Math.cos(55 * DEG)) continue;
+      if (d > 20 || d < 1) continue;
+      if ((dx * fwd.x + dz * fwd.z) / d < Math.cos(35 * DEG)) continue;
       const s = d * (o.isPlayer ? 0.7 : 1);
       if (s < bs) { bs = s; best = o; }
     }

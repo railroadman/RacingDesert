@@ -69,6 +69,7 @@ export class Weapons {
   _fireMG(car) {
     const g = this.game;
     const o = this._muzzle(car, 'mg', _m);
+    g.audio.hold(car, 'machineGun', { x: o.x, z: o.z });
     const { fwd } = car.basis();
     _d.set(fwd.x + (Math.random() - 0.5) * MG_SPREAD * 2, fwd.y * 0.3 - 0.01, fwd.z + (Math.random() - 0.5) * MG_SPREAD * 2).normalize();
     const ry = car.body.translation().y + 0.3;
@@ -155,6 +156,7 @@ export class Weapons {
     };
     mesh.position.copy(r.pos);
     r.trail = g.fx?.rocketTrail(mesh);
+    g.audio.play('rocketLauncher', o);
     this.rockets.push(r);
   }
 

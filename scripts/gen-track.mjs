@@ -96,7 +96,7 @@ const track = {
   note: 'Track geometry. Closed centripetal Catmull-Rom (THREE.CatmullRomCurve3, closed=true, curveType=centripetal, arcLengthDivisions) through points [x,z], y=0. u = arc-length fraction (curve.getPointAt). offset > 0 = right of driving direction. Do not edit geometry.',
   units: 'meters',
   width: 16,
-  laps: 3,
+  laps: 5,
   curve: { type: 'catmullrom', curveType: 'centripetal', closed: true, arcLengthDivisions: ARC_DIV },
   length: +L.toFixed(2),
   points,

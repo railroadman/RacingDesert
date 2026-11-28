@@ -20,6 +20,7 @@ import { AIDriver, PERSONA_CAR_PARAMS } from '../ai/AIDriver.js';
 import { Weapons } from '../weapons/Weapons.js';
 import { RaceManager, KILL_REWARD } from '../race/RaceManager.js';
 import { Effects } from '../fx/Effects.js';
+import { GameAudio } from '../audio/Audio.js';
 import { HUD } from '../ui/HUD.js';
 import { Input } from './Input.js';
 import { RACERS } from '../gfx/palette.js';
@@ -27,7 +28,7 @@ import { exposeGame } from './debug.js';
 import { BARRIER_OFFSET } from '../track/colliders.js';
 
 const DT = 1 / 60, MAX_STEPS = 5;
-const RESPAWN_DELAY = 2.5, GHOST_TIME = 2, RESET_COOLDOWN = 3;
+const RESPAWN_DELAY = 3.0, GHOST_TIME = 2, RESET_COOLDOWN = 3;
 const OFFTRACK_OFFSET = BARRIER_OFFSET + 1.7, OFFTRACK_TIME = 0.6; // car centre fully past the barrier's outer face
 const _v = new THREE.Vector3();
 
@@ -60,11 +61,14 @@ export class Game {
     this.acc = 0;
   }
 
-  async init() {
+  async init(onProgress) {
     const f = this.flags;
+    const step = async (p) => { onProgress?.(p); await new Promise((r) => requestAnimationFrame(() => setTimeout(r))); }; // yield so the loader repaints
+    await step(0.05);
     this.view = new Renderer(this.canvas, { quality: f.q });
     this.scene = this.view.scene;
     this.camera = this.view.camera;
+    await step(0.15);
     this.track = new Track(trackData);
     this.physics = new Physics();
     this.physics.addGround();
@@ -72,10 +76,12 @@ export class Game {
     this.terrain = new Terrain(this.track);
     this.memory.patch(this.terrain.material);
     this.scene.add(this.terrain.mesh);
+    await step(0.4);
     this.builder = new TrackBuilder(this.track, this.physics, this.memory);
     this.builder.heightAt = this.terrain.heightAt;
     this.scene.add(this.builder.build());
 
+    await step(0.6);
     this.fx = new Effects(this.scene);
     for (const p of this.builder.flareAnchors) this.fx.flare(p);
     for (const p of this.builder.smokeAnchors) this.fx.smoke(p, { scale: 1.6, dark: false });
@@ -85,6 +91,7 @@ export class Game {
     this.barrels = new Barrels(this);
     this.pickups = new Pickups(this);
 
+    await step(0.75);
     this.cars = [];
     this.drivers = new Map();
     RACERS.forEach((r, i) => {
@@ -107,6 +114,9 @@ export class Game {
     this.scene.add(this.marker);
     this.input = new Input();
 
+    await step(0.9);
+    this.audio = new GameAudio();
+    await this.audio.load();
     const poly = [];
     for (let i = 0; i < 400; i++) { const p = this.track.pointAt(i / 400); poly.push([p.x, p.z]); }
     const sp = this.track.frame(this.track.startU);
@@ -121,6 +131,7 @@ export class Game {
     this._obs = [];
     this.resetRace();
     exposeGame(this);
+    await step(1);
 
     if (f.battle) this._battle();
     else if (f.autostart) this.startRace();
@@ -153,23 +164,28 @@ export class Game {
     this.resetRace();
     this.state = 'countdown';
     this.hud.setVisible(true);
+    this.audio.resume();
+    this.audio.startMusic();
     this.hud.countdown(() => { if (this.state === 'countdown') this.state = 'racing'; });
   }
 
   pause() {
     if (this.state !== 'racing') return;
     this.state = 'paused';
-    this.hud.showPause(() => { this.state = 'racing'; }, () => this.startRace());
+    this.audio.pause();
+    this.hud.showPause(() => { this.state = 'racing'; this.audio.resume(); }, () => this.startRace());
   }
 
   resume() {
     if (this.state !== 'paused') return;
     this.hud.hidePause();
+    this.audio.resume();
     this.state = 'racing';
   }
 
   resetRace() {
     this.weapons.reset();
+    this.audio.stopLoops();
     this.wrecks.reset();
     this.barrels.reset();
     this.pickups.reset();
@@ -207,6 +223,7 @@ export class Game {
   /** ?battle: fast-forward ~2 laps of AI racing so the battlefield look can be inspected. */
   _battle() {
     this.silent = true;
+    this.audio.muted = true;
     this.state = 'racing';
     this.hud.setVisible(true);
     const hadAutopilot = this.flags.autopilot;
@@ -221,6 +238,7 @@ export class Game {
     this.memory.flush();
     this.flags.autopilot = hadAutopilot;
     this.silent = false;
+    this.audio.muted = false;
     const p = this.player.body.translation();
     this.rig.snap(p.x, p.z);
   }
@@ -350,6 +368,7 @@ export class Game {
     const t = car.body.translation();
     const pos = new THREE.Vector3(t.x, t.y, t.z);
     this.fx.explosion(pos, 1.3);
+    this.audio.play('carExplosion', pos);
     this.memory.scorch(t.x, t.z, 3.6, 0.9);
     this.shake(pos, 1.6);
     this.wrecks.spawn(car);
@@ -372,6 +391,7 @@ export class Game {
   /** Explosion: fx, crater, area damage, impulses, barrel chain reaction, mines (SPEC §10, §11). */
   explode(pos, { radius = 6, damage = 30, impulse = 8000, attacker = null, scale = 1, crater = 0, cause = 'explosion' } = {}) {
     this.fx.explosion(pos, scale);
+    this.audio.play('explosion', pos);
     this.shake(pos, scale);
     if (crater > 0 && pos.y < 2.5) {
       this.memory.crater(pos.x, pos.z, crater);
@@ -521,7 +541,7 @@ export class Game {
     const T = performance.now() / 1000;
     for (const car of this.cars) {
       if (!car.alive) continue;
-      car.syncVisual(dt);
+      car.syncVisual(dt, this.acc / DT);
       car.model.setGhost(car.ghostT > 0 ? (Math.sin(T * 22) > 0 ? 0.18 : 0.5) : 1);
       car.model.setDamage(1 - car.health / 100);
       for (const h of car.nitroFx) h.setActive(car.nitroActive);
@@ -530,7 +550,7 @@ export class Game {
     const mk = this.marker;
     mk.visible = this.player.alive && this.state !== 'menu' && this.state !== 'loading';
     if (mk.visible) { const r = this.player.model.root.position; mk.position.set(r.x, r.y + 4.4 + Math.sin(T * 3.2) * 0.2, r.z); }
-    const p = this.player.body.translation();
+    const p = this.player.model.root.position; // interpolated pose, same as the drawn car
     if (this.flags.cam) this.rig.snap(this.flags.cam[0], this.flags.cam[1]);
     else if (this.state === 'menu') {
       const b = this.track.bounds;
@@ -542,6 +562,7 @@ export class Game {
     else { this.camera.updateMatrixWorld(); this.view.setFocusY(_v.set(p.x, p.y, p.z).project(this.camera).y); }
     if (dt > 0) {
       this.fx.update(dt);
+      this.audio.update(dt, p);
       this.weapons.updateVisuals(dt);
       this.builder.update(dt);
       this.pickups.update(dt);
@@ -591,6 +612,7 @@ export class Game {
       return;
     }
     this.state = 'finished';
+    this.audio.stopMusic(2);
     this.hud.setRocketWarning(false);
     this.hud.setWrongWay(false);
     this.flagsUI.rocket = this.flagsUI.wrong = false;
