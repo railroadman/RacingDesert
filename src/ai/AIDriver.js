@@ -3,22 +3,29 @@
 import * as THREE from 'three';
 import { du } from '../track/Track.js';
 import { QUERY } from '../physics/Physics.js';
+import { CAR_PARAMS } from '../vehicles/Car.js';
 
 const DEG = Math.PI / 180;
 const RAMP_AIR = 30; // metres covered on the ramp + in the air, where the car cannot brake
 const clamp = THREE.MathUtils.clamp;
 
 export const PERSONAS = {
-  aggressive: { aLat: 9.5, decel: 9.5, line: 0.7, ram: true, mg: 'always', rocket: 'eager', mine: 'tail', nitro: 'ram' },
-  cautious: { aLat: 8.0, decel: 8.0, line: 0.9, ram: false, mg: 'clear', rocket: 'rare', mine: 'tail', nitro: 'full', keepAway: true },
-  fast: { aLat: 9.5, decel: 10.0, line: 1.0, ram: false, mg: 'rare', rocket: 'leader', mine: 'rare', nitro: 'straight' },
-  autopilot: { aLat: 9.0, decel: 9.5, line: 0.9, ram: false, mg: 'always', rocket: 'eager', mine: 'tail', nitro: 'straight' },
+  aggressive: { aLat: 10.4, decel: 9.5, line: 0.7, ram: true, mg: 'always', rocket: 'eager', mine: 'tail', nitro: 'ram' },
+  cautious: { aLat: 9.4, decel: 8.0, line: 0.9, ram: false, mg: 'clear', rocket: 'rare', mine: 'tail', nitro: 'full', keepAway: true },
+  fast: { aLat: 10.0, decel: 10.0, line: 1.0, ram: false, mg: 'rare', rocket: 'leader', mine: 'rare', nitro: 'straight' },
+  autopilot: { aLat: 9.9, decel: 9.5, line: 0.9, ram: false, mg: 'always', rocket: 'eager', mine: 'tail', nitro: 'straight' },
 };
 
-/** Car parameter overrides per personality (SPEC §9: fast = +7% power, +5% top speed). */
+/** Multipliers over the base car (CAR_PARAMS): engine power and top speed (incl. nitro top speed). */
+const boost = (power, top = 1) => ({
+  engineForce: CAR_PARAMS.engineForce * power, topSpeed: CAR_PARAMS.topSpeed * top, nitroTopSpeed: CAR_PARAMS.nitroTopSpeed * top,
+});
+/** Car parameter overrides per personality (SPEC §9: fast = +4% power, +3% top speed). */
 export const PERSONA_CAR_PARAMS = {
-  fast: { engineForce: 14500 * 1.07, topSpeed: 35 * 1.05, nitroTopSpeed: 42 * 1.05 },
-  aggressive: { engineForce: 14500 * 1.04 }, // rhino: heavy-hitter, slight power edge so it can keep up after rams
+  fast: boost(1.04, 1.03),
+  aggressive: boost(1.04), // rhino: heavy-hitter, slight power edge so it can keep up after rams
+  cautious: boost(1.03, 1.02), // varan: a little extra pace
+  player: boost(1.08, 1.06), // the player's car: faster than 'fast'
 };
 
 export class AIDriver {
@@ -70,6 +77,11 @@ export class AIDriver {
     // ---- target line
     let off = t.racingOffsetAt(u + 10 / L) * P.line;
     off = this._avoid(u, off, absV);
+    // line up with a ramp ahead: a skewed or off-centre take-off at speed lands on the barrier
+    for (const r of t.data.ramps) {
+      const d = du(r.u, u) * L; // metres to the ramp
+      if (d > -2 && d < 60) off += (r.offset - off) * clamp((60 - d) / 30, 0, 1);
+    }
     this.ramTarget = P.ram && !this.car.finished ? this._findRamTarget(pos, fwd) : null;
 
     // ---- aim point
@@ -130,11 +142,13 @@ export class AIDriver {
 
     c.throttle = throttle; c.brake = brake; c.steer = steer; c.nitro = nitro;
 
-    // ---- rubber band: keeps the pack together (±7% power/top speed vs. the mean race distance of all other cars)
+    // ---- rubber band: keeps the pack together (power/top speed vs. the mean race distance of all other cars):
+    // up to -7% when ahead, but only up to +4% catch-up when behind, so a leading player is not reeled in too hard
     let sum = 0, n = 0;
     for (const o of g.cars) if (o !== car && o.raceDist != null) { sum += o.raceDist; n++; }
     if (n && car.raceDist != null) {
-      const k = 1 - clamp((car.raceDist - sum / n) / 150, -1, 1) * 0.07;
+      const x = clamp((car.raceDist - sum / n) / 150, -1, 1);
+      const k = 1 - x * (x < 0 ? 0.04 : 0.07);
       car.p.engineForce = this.baseEngine * k; car.p.topSpeed = this.baseTop * k; car.p.nitroTopSpeed = this.baseNitroTop * k;
     }
 

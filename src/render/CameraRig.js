@@ -5,8 +5,8 @@ export class CameraRig {
   constructor(camera) {
     this.camera = camera;
     this.pitch = THREE.MathUtils.degToRad(64);
-    this.baseDist = 52;
-    this.maxDist = 64;
+    this.baseDist = 57; // +10% (was 52): a bit more track in view
+    this.maxDist = 70; // +10% (was 64)
     this.target = new THREE.Vector3();
     this.look = new THREE.Vector3();
     this.dist = this.baseDist;

@@ -2,13 +2,12 @@
 // and the fixed-step loop (SPEC.md §15). Step order: input/AI → car.preStep → weapons → world.step →
 // collisions/damage → barrels/pickups/wrecks → race manager → track memory.
 import * as THREE from 'three';
-import trackData from '../../track.json';
 import { Renderer } from '../render/Renderer.js';
 import { CameraRig } from '../render/CameraRig.js';
 import { Physics } from '../physics/Physics.js';
 import { Track } from '../track/Track.js';
-import { TrackBuilder } from '../track/TrackBuilder.js';
-import { Terrain } from '../world/Terrain.js';
+import { getTrack, listTracks } from '../tracks/index.js';
+import { resolveTrackId, withTrackParam } from '../tracks/ids.js';
 import { TrackMemory } from '../world/TrackMemory.js';
 import { Barrels } from '../world/Barrels.js';
 import { Pickups } from '../world/Pickups.js';
@@ -26,11 +25,19 @@ import { Input } from './Input.js';
 import { RACERS } from '../gfx/palette.js';
 import { exposeGame } from './debug.js';
 import { BARRIER_OFFSET } from '../track/colliders.js';
+import { makeCanvasTexture } from '../gfx/canvasTex.js';
 
 const DT = 1 / 60, MAX_STEPS = 5;
 const RESPAWN_DELAY = 3.0, GHOST_TIME = 2, RESET_COOLDOWN = 3;
+const MARKER_TIME = 15; // s after the start the player arrow stays visible
 const OFFTRACK_OFFSET = BARRIER_OFFSET + 1.7, OFFTRACK_TIME = 0.6; // car centre fully past the barrier's outer face
 const _v = new THREE.Vector3();
+const TRACK_STORAGE_KEY = 'racingdesert.track';
+
+/** localStorage read that never throws (storage disabled, quota, privacy mode). */
+function safeStorageGet(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
 
 /** "This is you" arrow: flat ▼ with a dark rim, tilted to face the fixed top-down camera, drawn over everything. */
 function createPlayerMarker(pitch) {
@@ -48,10 +55,16 @@ function createPlayerMarker(pitch) {
 }
 
 export class Game {
-  constructor(canvas, hudRoot, flags) {
+  /**
+   * @param {{ audio?: GameAudio, onSwitchTrack?: (id: string) => void, preload?: boolean }} [opts] audio: loaded
+   *   engine to reuse (track switch); onSwitchTrack: switch to another track in this page instead of reloading it;
+   *   preload: build and warm up only (no input, menu or sound) until activate() takes the game live
+   */
+  constructor(canvas, hudRoot, flags, opts = {}) {
     this.canvas = canvas;
     this.hudRoot = hudRoot;
     this.flags = flags;
+    this.opts = opts;
     this.state = 'loading';
     this.time = 0;
     this.timescale = flags.timescale || 1;
@@ -65,19 +78,20 @@ export class Game {
     const f = this.flags;
     const step = async (p) => { onProgress?.(p); await new Promise((r) => requestAnimationFrame(() => setTimeout(r))); }; // yield so the loader repaints
     await step(0.05);
-    this.view = new Renderer(this.canvas, { quality: f.q });
+    this.trackDef = getTrack(resolveTrackId(f.track, safeStorageGet(TRACK_STORAGE_KEY)));
+    this.view = new Renderer(this.canvas, { quality: f.q, theme: this.trackDef.theme });
     this.scene = this.view.scene;
     this.camera = this.view.camera;
     await step(0.15);
-    this.track = new Track(trackData);
+    this.track = new Track(this.trackDef.data);
     this.physics = new Physics();
     this.physics.addGround();
     this.memory = new TrackMemory(this.view.renderer, this.track.bounds);
-    this.terrain = new Terrain(this.track);
+    this.terrain = this.trackDef.createGround(this.track);
     this.memory.patch(this.terrain.material);
     this.scene.add(this.terrain.mesh);
     await step(0.4);
-    this.builder = new TrackBuilder(this.track, this.physics, this.memory);
+    this.builder = this.trackDef.createBuilder(this.track, this.physics, this.memory);
     this.builder.heightAt = this.terrain.heightAt;
     this.scene.add(this.builder.build());
 
@@ -97,7 +111,7 @@ export class Game {
     RACERS.forEach((r, i) => {
       const model = createCarModel(r.kind, { color: r.color, accent: r.accent });
       this.scene.add(model.root);
-      const car = new Car(this.physics, { id: r.id, name: r.name, model, params: PERSONA_CAR_PARAMS[r.personality] });
+      const car = new Car(this.physics, { id: r.id, name: r.name, model, params: PERSONA_CAR_PARAMS[r.personality ?? 'player'] });
       Object.assign(car, { isCar: true, racer: r, kind: r.kind, isPlayer: r.id === 'player', slot: i, kills: 0, money: 0, offT: 0 });
       this.weapons.initCar(car);
       car.nitroFx = model.exhausts.map((e) => { const o = new THREE.Object3D(); o.rotation.y = Math.PI; e.add(o); return this.fx.nitro(o); });
@@ -107,16 +121,16 @@ export class Game {
       if (!car.isPlayer) this.drivers.set(car, new AIDriver(this, car, r.personality));
     });
     this.player = this.cars.find((c) => c.isPlayer);
+    if (this.trackDef.theme.headlights) this._addHeadlights(this.player.model.root);
     this.autopilot = new AIDriver(this, this.player, 'autopilot');
     this.race = new RaceManager(this);
     this.rig = new CameraRig(this.camera);
     this.marker = createPlayerMarker(this.rig.pitch);
     this.scene.add(this.marker);
-    this.input = new Input();
 
     await step(0.9);
-    this.audio = new GameAudio();
-    await this.audio.load();
+    this.audio = this.opts.audio || new GameAudio();
+    if (!this.opts.audio) await this.audio.load();
     const poly = [];
     for (let i = 0; i < 400; i++) { const p = this.track.pointAt(i / 400); poly.push([p.x, p.z]); }
     const sp = this.track.frame(this.track.startU);
@@ -129,12 +143,33 @@ export class Game {
     this.craterSeed = 1;
     this.flagsUI = { rocket: false, wrong: false };
     this._obs = [];
+    await step(1);
+    if (this.opts.preload) await this._warmUp();
+    else this.activate();
+  }
+
+  /** Preloaded game: compile every shader and draw one frame now, so taking it live later is instant. */
+  async _warmUp() {
+    const r = this.view.renderer;
+    await r.compileAsync(this.scene, this.camera);
+    this.scene.traverse((o) => { // upload every texture now (compile does not)
+      for (const m of [].concat(o.material || [])) for (const k in m) if (m[k]?.isTexture) r.initTexture(m[k]);
+    });
+    this.state = 'menu'; // draw the menu view itself: uploads the remaining geometry / render targets
+    this.render(0);
+    this.state = 'loading';
+  }
+
+  /** Take this game live: input, debug handle, race reset, then the menu (or autostart / battle).
+   *  instant: the menu appears without its intro animation (track switch). */
+  activate(instant = false) {
+    this.active = true;
+    this.input = new Input();
     this.resetRace();
     exposeGame(this);
-    await step(1);
-
-    if (f.battle) this._battle();
-    else if (f.autostart) this.startRace();
+    this.hud.screens.instant = instant;
+    if (this.flags.battle) this._battle();
+    else if (this.flags.autostart) this.startRace();
     else this.showMenu();
   }
 
@@ -142,6 +177,29 @@ export class Game {
     this.last = performance.now();
     this._frame = (now) => this.frame(now);
     requestAnimationFrame(this._frame);
+  }
+
+  /** Night tracks: two forward spot lights on the player car (the only real lights besides hemi + moon) and a faint
+   *  additive cyan under-glow so the car reads on dark asphalt. */
+  _addHeadlights(root) {
+    for (const sx of [-0.7, 0.7]) {
+      const l = new THREE.SpotLight('#fff4e0', 500, 35, 0.5, 0.55, 1.4);
+      l.position.set(sx, 1.0, 1.6);
+      l.target.position.set(sx * 1.6, 0, 16);
+      root.add(l, l.target);
+    }
+    const tex = makeCanvasTexture(64, 64, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+      g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    });
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({
+      map: tex, color: new THREE.Color('#22e6ff').multiplyScalar(0.7), transparent: true,
+      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+    }));
+    glow.position.y = 0.08;
+    glow.name = 'underglow';
+    root.add(glow);
   }
 
   get leader() { return this.race.leader; }
@@ -153,7 +211,32 @@ export class Game {
   showMenu() {
     this.state = 'menu';
     this.hud.setVisible(false);
-    this.hud.showMenu(RACERS, () => this.startRace());
+    this.hud.showMenu(RACERS, () => this.startRace(), listTracks(), this.trackDef.id, (id) => this.onPickTrack(id));
+  }
+
+  /** Menu track card: remember the choice and rebuild the game on that track (page reload only without a host). */
+  onPickTrack(id) {
+    try { localStorage.setItem(TRACK_STORAGE_KEY, id); } catch { /* storage unavailable: the URL still carries the choice */ }
+    if (!this.opts.onSwitchTrack) { location.search = withTrackParam(location.search, id); return; }
+    history.replaceState(null, '', withTrackParam(location.search, id));
+    this.opts.onSwitchTrack(id);
+  }
+
+  /** Tear down everything this game owns except the audio engine (kept for the next game). The canvas's WebGL
+   *  context is released, so the next game needs a fresh canvas. */
+  dispose() {
+    this.disposed = true;
+    if (this.active) { // a never-activated preload must not touch the live game's sound or ready flag
+      window.__ready = false;
+      this.audio.stopMusic();
+      this.audio.stopLoops();
+      this.input.dispose();
+    }
+    this.hud.dispose();
+    this.view.dispose();
+    this.view.renderer.forceContextLoss();
+    this.physics.events.free();
+    this.physics.world.free();
   }
 
   startRace() {
@@ -248,6 +331,7 @@ export class Game {
   // ------------------------------------------------------------------ loop
 
   frame(now) {
+    if (this.disposed) return;
     requestAnimationFrame(this._frame);
     const raw = Math.min(0.1, Math.max(0, (now - this.last) / 1000));
     this.last = now;
@@ -490,6 +574,15 @@ export class Game {
       }
       const t = car.body.translation();
       if (car.upsideDownTime > 1.5 || t.y < -5) { this.resetCar(car); continue; }
+      // high-centred (e.g. lying on a wreck hulk, which the wheel rays do not see) or stuck on its side: no drive
+      if (car.groundedCount < 2 && Math.abs(car.speed) < 2) {
+        if ((car.hangT = (car.hangT || 0) + dt) > 1.5) {
+          car.hangT = 0;
+          if (car.isPlayer) this.notify('Возврат на трассу');
+          this.resetCar(car);
+          continue;
+        }
+      } else car.hangT = 0;
       // flew over the barrier: quick return instead of roaming the desert
       if (Math.abs(car.offset) > OFFTRACK_OFFSET && (this.state === 'racing' || this.state === 'finished')) {
         if ((car.offT += dt) > OFFTRACK_TIME) {
@@ -548,7 +641,8 @@ export class Game {
       if (dt > 0) this._wheelFx(car);
     }
     const mk = this.marker;
-    mk.visible = this.player.alive && this.state !== 'menu' && this.state !== 'loading';
+    // "this is you" arrow: only during the countdown and the first MARKER_TIME s of the race
+    mk.visible = this.player.alive && (this.state === 'countdown' || (this.state === 'racing' && this.race.time < MARKER_TIME));
     if (mk.visible) { const r = this.player.model.root.position; mk.position.set(r.x, r.y + 4.4 + Math.sin(T * 3.2) * 0.2, r.z); }
     const p = this.player.model.root.position; // interpolated pose, same as the drawn car
     if (this.flags.cam) this.rig.snap(this.flags.cam[0], this.flags.cam[1]);
@@ -574,7 +668,7 @@ export class Game {
 
   _wheelFx(car) {
     const sec = this.track.sectionAt(car.u).type;
-    const dirt = sec !== 'bridge' && sec !== 'factory';
+    const dirt = this.trackDef.theme.wheelDust && sec !== 'bridge' && sec !== 'factory';
     const v = car.body.linvel(), speed = Math.abs(car.speed);
     const r = car.wheelState[2], l = car.wheelState[3];
     if (!r.grounded && !l.grounded) return;

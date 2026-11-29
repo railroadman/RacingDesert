@@ -3,6 +3,7 @@
 //   ?timescale=N    simulation speed       ?q=low|med|high  render quality
 //   ?cam=x,z        fixed camera target    ?battle      fast-forward ~2 laps of fighting first
 //   ?seed=N         seed Math.random (see main.js)
+//   ?track=id       race track (desert|neon; unknown ids fall back, see src/tracks/ids.js)
 
 export function parseFlags(search = location.search) {
   const p = new URLSearchParams(search);
@@ -12,9 +13,10 @@ export function parseFlags(search = location.search) {
     autostart: on('autostart'),
     autopilot: on('autopilot'),
     battle: on('battle'),
-    timescale: Math.min(8, Math.max(0.1, Number(p.get('timescale')) || 1)),
+    timescale: Math.min(32, Math.max(0.1, Number(p.get('timescale')) || 1)),
     q: ['low', 'med', 'high'].includes(p.get('q')) ? p.get('q') : 'high',
     seed: p.get('seed'),
+    track: p.get('track'),
     cam: cam.length === 2 && cam.every(Number.isFinite) ? cam : null,
   };
 }

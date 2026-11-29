@@ -1,8 +1,8 @@
 // Race simulation: N full races in the real game (weapons, pickups, AI), player car driven by the autopilot.
-// Usage: node scripts/race-sim.mjs [races=10] [timescale=4] [baseUrl=http://127.0.0.1:5173/]   (dev server must run)
+// Usage: node scripts/race-sim.mjs [races=10] [timescale=4] [baseUrl=http://127.0.0.1:5173/] [query, e.g. "track=neon"]   (dev server must run)
 import { chromium } from 'playwright-core';
 
-const N = +(process.argv[2] || 10), TS = +(process.argv[3] || 4), BASE = process.argv[4] || 'http://127.0.0.1:5173/';
+const N = +(process.argv[2] || 10), TS = +(process.argv[3] || 4), BASE = process.argv[4] || 'http://127.0.0.1:5173/', QUERY = process.argv[5] ? '&' + process.argv[5] : '';
 const browser = await chromium.launch({
   executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true,
   args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'],
@@ -14,7 +14,7 @@ for (let i = 1; i <= N; i++) {
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${BASE}?autostart&autopilot&timescale=${TS}&seed=sim${i}`);
+  await page.goto(`${BASE}?autostart&autopilot&timescale=${TS}&seed=sim${i}${QUERY}`);
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 60000 });
   await page.evaluate(() => {
     const game = window.__game.game;

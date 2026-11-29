@@ -18,6 +18,12 @@ export function fmtTime(t) {
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 const TAGS = { aggressive: 'Таранит', cautious: 'Держит линию', fast: 'Уходит в отрыв' };
+/** "1 круг", "3 круга", "5 кругов". */
+const lapsText = (n) => {
+  const m10 = n % 10, m100 = n % 100;
+  const w = m10 === 1 && m100 !== 11 ? 'круг' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'круга' : 'кругов';
+  return `${n} ${w}`;
+};
 const CONTROLS = [
   [['W', '↑'], 'газ'], [['S', '↓'], 'тормоз / назад'], [['A', 'D', '←', '→'], 'руль'], [['Space'], 'ручник'],
   [['Shift'], 'нитро'], [['J'], 'пулемёт'], [['K'], 'ракета'], [['L'], 'мина'],
@@ -110,9 +116,14 @@ export class Screens {
     scr.innerHTML = html;
     gsap.killTweensOf(scr);
     scr.classList.add('is-open');
-    gsap.fromTo(scr, { opacity: 0 }, { opacity: 1, duration: 0.3 });
     const card = scr.querySelector('.hud-card');
-    if (card) gsap.fromTo(card, { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'power3.out' });
+    if (this.instant) { // next screen appears without the intro (track switch: the menu just stays)
+      this.instant = false;
+      gsap.set(scr, { opacity: 1 });
+    } else {
+      gsap.fromTo(scr, { opacity: 0 }, { opacity: 1, duration: 0.3 });
+      if (card) gsap.fromTo(card, { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'power3.out' });
+    }
     this._unbind(scr);
     if (onEnter) {
       const h = (e) => {
@@ -143,7 +154,20 @@ export class Screens {
     return () => { if (done) return; done = true; this._close(scr); cb && cb(); };
   }
 
-  showMenu(racers, onStart) {
+  /**
+   * @param {{ id: string, name: string, subtitle: string[], laps: number }[]} [tracks] track cards
+   * @param {string} [currentId] highlighted (loaded) track
+   * @param {(id: string) => void} [onPickTrack] called when another track's card is clicked
+   */
+  showMenu(racers, onStart, tracks = [], currentId, onPickTrack) {
+    const cur = tracks.find((t) => t.id === currentId);
+    const trackline = cur
+      ? [...cur.subtitle.map(esc), lapsText(cur.laps)].join(' <i>·</i> ')
+      : 'Рыжий каньон <i>·</i> Нефтезавод <i>·</i> 3 круга';
+    const cards = tracks.length > 1 ? `<div class="hud-tracks">${tracks.map((t) => `
+      <button type="button" class="hud-track${t.id === currentId ? ' is-on' : ''}" data-track="${esc(t.id)}">
+        <span class="nm">${esc(t.name)}</span><span class="sub">${t.subtitle.map(esc).join(' · ')}</span>
+      </button>`).join('')}</div>` : '';
     const opps = racers.filter((r) => r.personality).map((r) => `
       <div class="hud-opp" style="--c:${r.color}">
         <i class="sw"></i>
@@ -154,7 +178,8 @@ export class Screens {
     this._open(this.menu, `
       <div class="hud-sc"><div class="hud-card hud-panel hud-menu-card">
         <h1 class="hud-h1">Заезд на выживание</h1>
-        <div class="hud-trackline">Рыжий каньон <i>·</i> Нефтезавод <i>·</i> 3 круга</div>
+        <div class="hud-trackline">${trackline}</div>
+        ${cards}
         <div class="hud-menu-cols">
           <section><h3>Соперники</h3><div class="hud-opps">${opps}</div></section>
           <section><h3>Управление</h3><div class="hud-ctrls">${ctrls}</div></section>
@@ -163,6 +188,9 @@ export class Screens {
           <div class="hud-hint"><span class="hud-key">Enter</span> — начать заезд</div></div>
       </div></div>`, start);
     this.menu.querySelector('.hud-btn').addEventListener('click', start);
+    for (const el of this.menu.querySelectorAll('.hud-track')) {
+      if (el.dataset.track !== currentId) el.addEventListener('click', () => onPickTrack?.(el.dataset.track));
+    }
   }
 
   hideMenu() { this._close(this.menu); }

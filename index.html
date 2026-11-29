@@ -16,6 +16,11 @@
     #loading-pct { text-align: center; font-size: clamp(11px, 1.6vw, 24px); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8); }
     #loading .bar { height: 38%; border: 2px solid #2a1630; border-radius: 4px; background: #12081a; overflow: hidden; }
     #loading-fill { width: 0; height: 100%; background: linear-gradient(90deg, #ff3d9a, #ff9a3d 55%, #ffe04a); transition: width 0.15s ease-out; }
+    /* track switch: the current scene stays visible, dimmed, with a spinner while the next track builds */
+    #switching { position: fixed; inset: 0; z-index: 20; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: rgba(5, 3, 15, 0.55); font: 700 18px Rubik, system-ui, sans-serif; letter-spacing: 4px; color: #fff; }
+    #switching.is-on { display: flex; }
+    #switching .spin { width: 64px; height: 64px; box-sizing: border-box; border-radius: 50%; border: 5px solid rgba(255, 255, 255, 0.14); border-top-color: #ff2bd6; border-right-color: #22e6ff; animation: sw-spin 0.8s linear infinite; }
+    @keyframes sw-spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
@@ -27,6 +32,7 @@
       <div class="panel"><div id="loading-pct">LOADING: 0%</div><div class="bar"><div id="loading-fill"></div></div></div>
     </div>
   </div>
+  <div id="switching"><div class="spin"></div><div>LOADING</div></div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

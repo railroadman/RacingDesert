@@ -24,7 +24,7 @@ function hpColor(h) {
 export class HUD {
   constructor(rootEl, { trackPolyline, startPoint, startDir, racers = [] }) {
     this.root = el('div', 'hud', rootEl);
-    this.race = el('div', 'hud-race', this.root);
+    this.race = el('div', 'hud-race is-hidden', this.root); // shown on race start
 
     // top-left: position / lap / health / ahead
     const tl = el('div', 'hud-g hud-tl', this.race);
@@ -216,7 +216,7 @@ export class HUD {
   showWrecked(on) { this.screens.showWrecked(on); }
   countdown(onDone) { this.screens.countdown(onDone); }
   banner(title, sub = '', ms = 1800) { this.screens.banner(title, sub, ms); }
-  showMenu(racers, onStart) { this.screens.showMenu(racers, onStart); }
+  showMenu(racers, onStart, tracks, currentId, onPickTrack) { this.screens.showMenu(racers, onStart, tracks, currentId, onPickTrack); }
   hideMenu() { this.screens.hideMenu(); }
   showPause(onResume, onRestart) { this.screens.showPause(onResume, onRestart); }
   hidePause() { this.screens.hidePause(); }

@@ -5,7 +5,7 @@ import {
   ToneMappingMode, SMAAEffect, SMAAPreset, TiltShiftEffect, HueSaturationEffect, BrightnessContrastEffect,
 } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
-import { PALETTE } from '../gfx/palette.js';
+import { DESERT_THEME } from '../tracks/themes.js';
 
 export const QUALITY = {
   low: { ao: false, tilt: false, shadowMap: 2048, dpr: 1, smaa: true },
@@ -16,10 +16,12 @@ export const QUALITY = {
 export class Renderer {
   /**
    * @param {HTMLCanvasElement} canvas
-   * @param {{ quality?: 'low'|'med'|'high' }} [opts]
+   * @param {{ quality?: 'low'|'med'|'high', theme?: typeof DESERT_THEME }} [opts]
    */
   constructor(canvas, opts = {}) {
     this.q = QUALITY[opts.quality] || QUALITY.high;
+    const th = opts.theme || DESERT_THEME;
+    this.theme = th;
     const renderer = new THREE.WebGLRenderer({
       canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: true,
     });
@@ -32,8 +34,8 @@ export class Renderer {
     this.renderer = renderer;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(PALETTE.fog);
-    scene.fog = new THREE.Fog(PALETTE.fog, 140, 420);
+    scene.background = new THREE.Color(th.background);
+    scene.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
     this.scene = scene;
 
     this.camera = new THREE.PerspectiveCamera(36, 16 / 9, 1, 900);
@@ -41,11 +43,11 @@ export class Renderer {
     this.camera.lookAt(0, 0, 0);
 
     // Lights: warm low sun from north-west, shadows fall to the south-east (down-right on screen).
-    const hemi = new THREE.HemisphereLight(PALETTE.hemiSky, PALETTE.hemiGround, 1.2);
+    const hemi = new THREE.HemisphereLight(th.hemiSky, th.hemiGround, th.hemiIntensity);
     scene.add(hemi);
     this.hemi = hemi;
 
-    const sun = new THREE.DirectionalLight(PALETTE.sun, 3.5);
+    const sun = new THREE.DirectionalLight(th.sunColor, th.sunIntensity);
     this.sunOffset = new THREE.Vector3(-46, 62, -40); // elevation ~42 deg
     sun.position.copy(this.sunOffset);
     sun.castShadow = true;
@@ -75,7 +77,7 @@ export class Renderer {
       ao.configuration.aoRadius = 2.6;
       ao.configuration.distanceFalloff = 1.0;
       ao.configuration.intensity = 3.0;
-      ao.configuration.color = new THREE.Color(PALETTE.aoTint);
+      ao.configuration.color = new THREE.Color(this.theme.aoTint);
       ao.configuration.halfRes = true;
       ao.configuration.gammaCorrection = false;
       ao.setQualityMode('Medium');
@@ -83,10 +85,10 @@ export class Renderer {
       this.aoPass = ao;
     }
     this.bloom = new BloomEffect({
-      luminanceThreshold: 0.82, luminanceSmoothing: 0.25, intensity: 1.1, mipmapBlur: true, radius: 0.7,
+      luminanceThreshold: this.theme.bloomThreshold, luminanceSmoothing: 0.25, intensity: this.theme.bloomIntensity, mipmapBlur: true, radius: 0.7,
     });
     const effects = [this.bloom];
-    if (this.q.tilt) {
+    if (this.q.tilt && this.theme.tiltShift) {
       this.tilt = new TiltShiftEffect({ focusArea: 0.9, feather: 0.25, offset: 0.0 });
       effects.push(this.tilt);
     }
