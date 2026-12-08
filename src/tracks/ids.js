@@ -2,10 +2,9 @@
 export const TRACK_IDS = ['desert', 'neon'];
 export const DEFAULT_TRACK = 'desert';
 
-const valid = (id) => typeof id === 'string' && TRACK_IDS.includes(id);
-
-/** URL request wins if valid, else the stored choice if valid, else the default track. */
-export function resolveTrackId(requested, stored) {
+/** URL request wins if valid, else the stored choice if valid, else the default track. ids: the registry's track ids. */
+export function resolveTrackId(requested, stored, ids = TRACK_IDS) {
+  const valid = (id) => typeof id === 'string' && ids.includes(id);
   if (valid(requested)) return requested;
   if (valid(stored)) return stored;
   return DEFAULT_TRACK;

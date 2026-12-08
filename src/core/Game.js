@@ -6,7 +6,7 @@ import { Renderer } from '../render/Renderer.js';
 import { CameraRig } from '../render/CameraRig.js';
 import { Physics } from '../physics/Physics.js';
 import { Track } from '../track/Track.js';
-import { getTrack, listTracks } from '../tracks/index.js';
+import { getTrack, listTracks, TRACK_LIST_IDS } from '../tracks/index.js';
 import { resolveTrackId, withTrackParam } from '../tracks/ids.js';
 import { TrackMemory } from '../world/TrackMemory.js';
 import { Barrels } from '../world/Barrels.js';
@@ -78,7 +78,7 @@ export class Game {
     const f = this.flags;
     const step = async (p) => { onProgress?.(p); await new Promise((r) => requestAnimationFrame(() => setTimeout(r))); }; // yield so the loader repaints
     await step(0.05);
-    this.trackDef = getTrack(resolveTrackId(f.track, safeStorageGet(TRACK_STORAGE_KEY)));
+    this.trackDef = getTrack(resolveTrackId(f.track, safeStorageGet(TRACK_STORAGE_KEY), TRACK_LIST_IDS));
     this.view = new Renderer(this.canvas, { quality: f.q, theme: this.trackDef.theme });
     this.scene = this.view.scene;
     this.camera = this.view.camera;
@@ -280,7 +280,7 @@ export class Game {
       const g = this.race.gridPose(i);
       car.body.setEnabled(true);
       car.respawn(g.x, g.z, g.heading);
-      Object.assign(car, { alive: true, health: 100, nitroAmount: 1, respawnT: 0, ghostT: 0, resetCd: 0, lastContact: null, lastAttacker: null, oilT: 0 });
+      Object.assign(car, { alive: true, health: 100, nitroAmount: 1, respawnT: 0, ghostT: 0, resetCd: 0, lastContact: null, lastAttacker: null, oilT: 0, slowT: 0 });
       car.setGhost(false);
       car.model.root.visible = true;
       car.model.setDamage(0);
@@ -360,7 +360,7 @@ export class Game {
     const live = this.state === 'racing' || this.state === 'finished';
     for (const car of this.cars) {
       const c = car.controls;
-      if (!live) { c.throttle = 0; c.brake = 0; c.steer = 0; c.handbrake = true; c.nitro = c.fireMG = c.fireRocket = c.dropMine = false; continue; }
+      if (!live) { c.throttle = 0; c.brake = 0; c.steer = 0; c.handbrake = true; c.nitro = c.fireMG = c.fireRocket = c.dropMine = c.dropSpikes = false; continue; }
       if (car.isPlayer) {
         if (this.flags.autopilot || car.finished) this.autopilot.update(dt);
         else this.input.apply(c);
@@ -392,6 +392,7 @@ export class Game {
     const out = [];
     for (const h of this.wrecks.hulks) { const t = h.body.translation(); out.push({ x: t.x, z: t.z, r: 2.2 }); }
     for (const b of this.barrels.list) if (!b.exploded) { const t = b.body.translation(); out.push({ x: t.x, z: t.z, r: 0.7 }); }
+    for (const o of this.builder.propObstacles || []) out.push(o);
     return out;
   }
 
@@ -548,6 +549,7 @@ export class Game {
   respawnCar(car) {
     car.alive = true;
     car.health = 100;
+    car.slowT = 0;
     car.model.setDamage(0);
     this._placeOnTrack(car, car.deathU - 10 / this.track.length);
     if (car.isPlayer) this.hud.showWrecked(false);

@@ -66,7 +66,7 @@
       hud.update({
         position: pos, total: 4, lap: Math.min(lap, 3), laps: 3,
         health: wrecked ? 0 : 100 - ((t * 4) % 92),
-        ammo: { mg: Math.round(mg), rocket, mine },
+        ammo: { mg: Math.round(mg), rocket, mine, spikes: 1 },
         nitro: 0.5 + 0.5 * Math.sin(t * 0.8), speedKmh: wrecked ? 0 : speed,
         raceTime: t, lapTime: t - lapStart, bestLap,
         ahead: { name: ahead.name, dist: Math.abs(ahead.d - player.d) },

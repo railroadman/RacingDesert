@@ -7,27 +7,31 @@ import { NeonGround } from './neon/NeonGround.js';
 import { NeonCityBuilder } from './neon/NeonCityBuilder.js';
 import { DESERT_THEME, NEON_THEME } from './themes.js';
 import { DEFAULT_TRACK } from './ids.js';
+import { customTracks } from './custom.js';
 
-const TRACKS = {
+/** Environments: theme + scene factories, shared by built-in and editor-made tracks. */
+export const ENVS = {
   desert: {
-    id: 'desert',
-    name: 'Пустыня',
-    subtitle: ['Рыжий каньон', 'Нефтезавод'],
-    data: desertData,
     theme: DESERT_THEME,
     createGround: (track) => new Terrain(track),
     createBuilder: (track, physics, memory) => new TrackBuilder(track, physics, memory),
   },
   neon: {
-    id: 'neon',
-    name: 'Ночной город',
-    subtitle: ['Неоновые кварталы', 'Эстакада', 'Шпилька'],
-    data: neonData,
     theme: NEON_THEME,
     createGround: (track) => new NeonGround(track),
     createBuilder: (track, physics, memory) => new NeonCityBuilder(track, physics, memory),
   },
 };
+
+const TRACKS = {
+  desert: { id: 'desert', name: 'Пустыня', subtitle: ['Рыжий каньон', 'Нефтезавод'], data: desertData, ...ENVS.desert },
+  neon: { id: 'neon', name: 'Ночной город', subtitle: ['Неоновые кварталы', 'Эстакада', 'Шпилька'], data: neonData, ...ENVS.neon },
+};
+// editor-made tracks: src/tracks/custom/<id>.json (picked up without code changes)
+for (const t of customTracks(import.meta.glob('./custom/*.json', { eager: true }))) TRACKS[t.id] = { ...t, ...ENVS[t.env] };
+
+/** Ids of every registered track (built-in first, then custom by id). */
+export const TRACK_LIST_IDS = Object.keys(TRACKS);
 
 /** Registry entry for an id; unknown ids fall back to the default track. */
 export function getTrack(id) {

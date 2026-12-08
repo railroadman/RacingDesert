@@ -4,9 +4,9 @@ import { createPickupCrate } from './props/trackside.js';
 import { AMMO_MAX } from '../weapons/Weapons.js';
 
 const RADIUS = 2.5, RESPAWN = 12;
-const WEAPON_TYPES = ['ammo', 'ammo', 'ammo', 'rocket', 'rocket', 'mine'];
+const WEAPON_TYPES = ['ammo', 'ammo', 'ammo', 'rocket', 'rocket', 'mine', 'spikes'];
 const MAX_WEAPON_CRATES = 14, SPAWN_EVERY = 2, CRATE_TTL = 30, MIN_GAP = 15;
-const LABEL = { ammo: '+50 патронов', rocket: '+1 ракета', mine: '+1 мина', repair: '+35 ремонт', nitro: '+50% нитро' };
+const LABEL = { ammo: '+50 патронов', rocket: '+1 ракета', mine: '+1 мина', spikes: '+1 шипы', repair: '+35 ремонт', nitro: '+50% нитро' };
 
 export class Pickups {
   constructor(game) {
@@ -82,6 +82,7 @@ export class Pickups {
     if (type === 'ammo') a.mg = Math.min(AMMO_MAX.mg, a.mg + 50);
     else if (type === 'rocket') a.rocket = Math.min(AMMO_MAX.rocket, a.rocket + 1);
     else if (type === 'mine') a.mine = Math.min(AMMO_MAX.mine, a.mine + 1);
+    else if (type === 'spikes') a.spikes = Math.min(AMMO_MAX.spikes, a.spikes + 1);
     else if (type === 'repair') car.health = Math.min(100, car.health + 35);
     else if (type === 'nitro') car.nitroAmount = Math.min(1, car.nitroAmount + 0.5);
   }

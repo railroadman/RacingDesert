@@ -1,5 +1,6 @@
 // Sound table: single source of truth for every sound in the game. Keep docs in src/sounds/SOUNDS.md in sync.
 // bus: 'music' | 'sfx'. maxDist: audible radius in metres for positional sounds (0 = non-positional).
+// synth: name in SYNTH (src/audio/synth.js) for procedural sounds without a file.
 import bgRace from '../sounds/bg_race.mp3';
 import carExplosion from '../sounds/car_explosion.wav';
 import explosion from '../sounds/explosion.wav';
@@ -12,4 +13,5 @@ export const SOUNDS = {
   explosion:     { url: explosion,     bus: 'sfx',   volume: 0.9,  loop: false, maxDist: 130 },
   machineGun:    { url: machineGun,    bus: 'sfx',   volume: 0.5,  loop: true,  maxDist: 90 },
   rocketLauncher:{ url: rocketLauncher,bus: 'sfx',   volume: 0.8,  loop: false, maxDist: 110 },
+  tirePop:       { synth: 'tirePop',   bus: 'sfx',   volume: 0.8,  loop: false, maxDist: 80 },
 };

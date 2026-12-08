@@ -23,6 +23,9 @@ export const ICONS = {
     '<circle cx="46" cy="16" r="9.5"/>' +
     '<path d="M42.5 2.5h7v5h-7z"/>' +
     '<path d="M28 14h9v4h-9zM55 14h9v4h-9z"/>'),
+  // Shuriken (spikes), centre hole.
+  spikes: svg('0 0 92 28',
+    '<path fill-rule="evenodd" d="M46.0 1.0L48.5 11.5L59.0 14.0L48.5 16.5L46.0 27.0L43.5 16.5L33.0 14.0L43.5 11.5zM48.6 14a2.6 2.6 0 1 0-5.2 0a2.6 2.6 0 1 0 5.2 0z"/>'),
   // Nitro bottle, nozzle to the right.
   nitro: svg('0 0 92 28',
     '<path d="M2 9h4v10H2z"/>' +

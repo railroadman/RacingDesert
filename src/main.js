@@ -4,7 +4,7 @@ import { initPhysics } from './physics/Physics.js';
 import { Game } from './core/Game.js';
 import { parseFlags } from './core/debug.js';
 import { mulberry32 } from './gfx/canvasTex.js';
-import { TRACK_IDS } from './tracks/ids.js';
+import { TRACK_LIST_IDS } from './tracks/index.js';
 
 async function main() {
   const loading = document.getElementById('loading');
@@ -45,7 +45,7 @@ async function main() {
       }
       return preloads.get(id);
     };
-    const preloadOthers = () => { for (const id of TRACK_IDS) if (id !== game.trackDef.id) preload(id).catch(console.error); };
+    const preloadOthers = () => { for (const id of TRACK_LIST_IDS) if (id !== game.trackDef.id) preload(id).catch(console.error); };
     let switching = false;
     const onSwitchTrack = async (id) => {
       if (switching) return;

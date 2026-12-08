@@ -151,7 +151,7 @@ function chainLinkTex() {
 
 function iconTex(type) {
   return once(`tex:icon:${type}`, () => makeCanvasTexture(128, 128, (ctx, w) => {
-    const col = { ammo: '#e8b31c', rocket: '#d8452a', mine: '#e07a1f', repair: '#4fbf3a', nitro: '#3a8fe8' }[type];
+    const col = { ammo: '#e8b31c', rocket: '#d8452a', mine: '#e07a1f', spikes: '#7e8b99', repair: '#4fbf3a', nitro: '#3a8fe8' }[type];
     ctx.fillStyle = '#211812'; ctx.fillRect(0, 0, w, w);
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(64, 64, 54, 0, TAU); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.strokeStyle = '#fff'; ctx.lineCap = 'round';
@@ -163,6 +163,10 @@ function iconTex(type) {
       ctx.lineWidth = 9;
       for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ctx.beginPath(); ctx.moveTo(64, 64); ctx.lineTo(64 + Math.cos(a) * 42, 64 + Math.sin(a) * 42); ctx.stroke(); }
       ctx.beginPath(); ctx.arc(64, 64, 26, 0, TAU); ctx.fill();
+    } else if (type === 'spikes') { // shuriken with a centre hole
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) { const a = i * TAU / 8 - Math.PI / 4, r = i % 2 ? 13 : 46; ctx.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); }
+      ctx.closePath(); ctx.moveTo(73, 64); ctx.arc(64, 64, 9, 0, TAU, true); ctx.fill('evenodd');
     } else if (type === 'repair') {
       ctx.fillRect(52, 26, 24, 76); ctx.fillRect(26, 52, 76, 24);
     } else {
@@ -290,6 +294,59 @@ export function createDryBushes(list) {
   const im = instanced(geo, vcMat('plant', { flatShading: true, roughness: 0.85 }), list);
   im.name = 'bushes';
   return im;
+}
+
+/** Low-poly broadleaf trees (~6 m): trunk + three faceted crowns. list: [{x, z, y?, scale?, rotY}] */
+export function createTrees(list) {
+  const geo = once('geo:tree', () => {
+    const trunk = new THREE.CylinderGeometry(0.18, 0.3, 2.6, 7);
+    const crown = new THREE.IcosahedronGeometry(1.6, 0);
+    return merge([
+      part(trunk, '#6b4a2e', M(0, 1.3, 0)),
+      part(crown, '#4f7a34', M(0, 3.6, 0, 0, 0, 0, 1.25, 1.05, 1.25)),
+      part(crown, '#5d8a3c', M(0.7, 4.4, 0.3, 0.4, 0.8, 0, 0.8)),
+      part(crown, '#466e2e', M(-0.6, 4.6, -0.4, 0.9, 0.2, 0, 0.75)),
+    ]);
+  });
+  const im = instanced(geo, vcMat('plant', { flatShading: true, roughness: 0.85 }), list);
+  im.name = 'trees';
+  return im;
+}
+
+/** Desert palms (~8 m): slightly bent ringed trunk + drooping fronds. list: [{x, z, y?, scale?, rotY}] */
+export function createPalms(list) {
+  const geo = once('geo:palm', () => {
+    const parts = [];
+    for (let i = 0; i < 7; i++) { // trunk rings leaning toward +x
+      const y = 0.55 + i * 1.05, lean = (y / 7.5) ** 2 * 0.9;
+      parts.push(part(new THREE.CylinderGeometry(0.2 - i * 0.012, 0.25 - i * 0.012, 1.0, 7), i % 2 ? '#8a6a44' : '#7a5c3a', M(lean, y, 0, 0, 0, -0.06 - i * 0.015)));
+    }
+    const frond = new THREE.ConeGeometry(0.42, 3.4, 4, 1);
+    frond.translate(0, 1.7, 0);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * TAU;
+      parts.push(part(frond, i % 2 ? '#4f8a34' : '#3f7a2a', M(0.9, 7.6, 0, Math.sin(a) * 1.9, 0, -Math.cos(a) * 1.9, 1, 1, 0.35)));
+    }
+    return merge(parts);
+  });
+  const im = instanced(geo, vcMat('plant', { flatShading: true, roughness: 0.85 }), list);
+  im.name = 'palms';
+  return im;
+}
+
+/** Street lamps (~7 m): dark pole with an arm toward local +x and a glowing head. list: [{x, z, y?, rotY}] */
+export function createStreetLamps(list) {
+  const g = new THREE.Group();
+  g.name = 'lamps';
+  const pole = once('geo:lampPole', () => merge([
+    part(new THREE.CylinderGeometry(0.12, 0.17, 7.2, 6), '#2c2a35', M(0, 3.6, 0)),
+    part(new THREE.BoxGeometry(2.6, 0.16, 0.16), '#2c2a35', M(1.3, 7.1, 0)),
+  ]));
+  const head = once('geo:lampHead', () => { const b = new THREE.BoxGeometry(1.1, 0.18, 0.45); b.translate(2.5, 6.95, 0); return b; });
+  const glow = once('mat:lampGlow', () => new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff1d6').multiplyScalar(2.4), toneMapped: false }));
+  g.add(instanced(pole, vcMat('metal', { roughness: 0.5, metalness: 0.6 }), list));
+  g.add(instanced(head, glow, list, null, { cast: false, receive: false }));
+  return g;
 }
 
 // ------------------------------------------------------------------ signs / fences / start
@@ -465,7 +522,7 @@ export function createBarrelDebris() {
   ].map((p) => { p.mesh.traverse((o) => { o.castShadow = true; }); return p; });
 }
 
-/** Floating pickup crate with a coloured icon ('rocket'|'mine'|'ammo'|'repair'|'nitro'); origin = crate centre. */
+/** Floating pickup crate with a coloured icon ('rocket'|'mine'|'spikes'|'ammo'|'repair'|'nitro'); origin = crate centre. */
 export function createPickupCrate(type) {
   const g = new THREE.Group();
   g.name = `pickup-${type}`;
@@ -483,7 +540,7 @@ export function createPickupCrate(type) {
   const side = icon.clone();
   side.rotation.set(0, 0, 0);
   side.position.set(0, 0, 0.505);
-  const glowCol = { ammo: [3, 2.2, 0.5], rocket: [3, 0.9, 0.4], mine: [3, 1.4, 0.3], repair: [0.8, 3, 0.6], nitro: [0.6, 1.6, 3.4] }[type];
+  const glowCol = { ammo: [3, 2.2, 0.5], rocket: [3, 0.9, 0.4], mine: [3, 1.4, 0.3], spikes: [1.6, 1.9, 2.4], repair: [0.8, 3, 0.6], nitro: [0.6, 1.6, 3.4] }[type];
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.95, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(...glowCol), transparent: true, opacity: 0.6, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2;
   ring.name = 'pickup-ring';
@@ -532,6 +589,26 @@ export function createMineModel() {
   light.name = `mine-light-${_mineId++}`;
   group.add(body, light);
   return { group, light };
+}
+
+/** Spikes: three flat four-pointed shurikens lying across local X (~2 m strip); origin on the ground. */
+export function createSpikesModel() {
+  const geo = once('geo:spikes', () => {
+    const star = new THREE.Shape();
+    for (let i = 0; i < 8; i++) { const a = i * TAU / 8, r = i % 2 ? 0.09 : 0.32; i ? star.lineTo(Math.cos(a) * r, Math.sin(a) * r) : star.moveTo(r, 0); }
+    star.closePath();
+    const hole = new THREE.Path();
+    hole.absarc(0, 0, 0.045, 0, TAU, true);
+    star.holes.push(hole);
+    const g = new THREE.ExtrudeGeometry(star, { depth: 0.035, bevelEnabled: false, curveSegments: 8 });
+    const parts = [[-0.8, 0.3, 0.12, 0.1], [0, 1.1, -0.1, -0.15], [0.8, 2.0, 0.08, 0.12]]
+      .map(([x, ry, z, tilt]) => part(g, '#7d858d', M(x, 0.06, z, -Math.PI / 2 + tilt, 0, ry)));
+    return merge(parts);
+  });
+  const m = new THREE.Mesh(geo, vcMat('spikes', { roughness: 0.35, metalness: 0.75 }));
+  m.castShadow = true;
+  m.name = 'spikes';
+  return m;
 }
 
 /** Ring of dirt clods / stones around a crater (one draw call). */

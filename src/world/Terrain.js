@@ -7,9 +7,10 @@ import { wrap01 } from '../track/Track.js';
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-/** Dry riverbed polyline [x,z] (crosses the track only under the bridge). */
+/** Dry riverbed polyline [x,z] (crosses the track only under the bridge); [] when the track has no bridge. */
 export function riverbedPath(track) {
   const br = track.sections.find((s) => s.type === 'bridge');
+  if (!br) return [];
   const mid = track.pointAt(br.from + wrap01(br.to - br.from) / 2);
   return [
     [mid.x - 14, mid.z - 190], [mid.x - 4, mid.z - 90], [mid.x, mid.z - 30], [mid.x, mid.z], [mid.x + 2, mid.z + 30],
@@ -48,7 +49,7 @@ export class Terrain {
     const river = riverbedPath(track);
     this.river = river;
     const lake = { x: (b.minX + b.maxX) / 2 + 5, z: (b.minZ + b.maxZ) / 2 + 10, r: 38 };
-    const lakePts = [river[river.length - 1], [lake.x, lake.z]];
+    const lakePts = river.length ? [river[river.length - 1], [lake.x, lake.z]] : [];
 
     const pos = new Float32Array((nx + 1) * (nz + 1) * 3);
     const col = new Float32Array((nx + 1) * (nz + 1) * 3);
@@ -82,7 +83,7 @@ export class Terrain {
         if (sec === 'factory' || sec === 'refinery' || sec === 'start') h *= smooth(30, 70, d);
         // riverbed + dry lake
         const dr = Math.min(distToPolyline(x, z, river), distToPolyline(x, z, lakePts) + 4);
-        const dl = Math.hypot(x - lake.x, z - lake.z) - lake.r;
+        const dl = river.length ? Math.hypot(x - lake.x, z - lake.z) - lake.r : Infinity; // no bridge: no riverbed, no lake
         let bed = 0;
         if (dr < 24) { const t = smooth(9, 24, dr); h = THREE.MathUtils.lerp(-7 + fbm(x / 9, z / 9, { seed: 5 }) * 0.6, h, t); bed = 1 - t; }
         if (dl < 18) { const t = smooth(0, 18, dl); h = Math.min(h, THREE.MathUtils.lerp(-1.2, h, t)); bed = Math.max(bed, (1 - t) * 0.8); }

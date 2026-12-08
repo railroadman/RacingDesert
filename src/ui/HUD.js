@@ -12,7 +12,7 @@ import { Speedometer } from './Speedometer.js';
 import { Screens, el, fmtTime } from './Screens.js';
 
 const MAX_NOTES = 4;
-const AMMO_MAX = { mg: 300, rocket: 6, mine: 4 };
+const AMMO_MAX = { mg: 300, rocket: 6, mine: 4, spikes: 4 };
 
 function hpColor(h) {
   const G = [92, 208, 58], Y = [240, 196, 25], R = [255, 75, 58];
@@ -45,7 +45,7 @@ export class HUD {
     const bc = el('div', 'hud-g hud-bc', this.race);
     const wp = el('div', 'hud-weapons', bc);
     this.plates = {};
-    for (const [id, key] of [['mg', 'J'], ['rocket', 'K'], ['mine', 'L']]) {
+    for (const [id, key] of [['mg', 'J'], ['rocket', 'K'], ['mine', 'L'], ['spikes', ';']]) {
       const p = el('div', 'hud-panel hud-plate', wp,
         `<span class="ico">${ICONS[id]}</span><span class="cnt">0</span><span class="hud-key">${key}</span><span class="fill"><b></b></span>`);
       this.plates[id] = { el: p, cnt: p.querySelector('.cnt'), fill: p.querySelector('.fill b'), v: null };

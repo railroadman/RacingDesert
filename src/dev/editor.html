@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Редактор трасс</title>
+  <style>
+    :root { --bg: #101215; --panel: #1b1e23; --edge: #2a2e35; --txt: #e8e8e8; --txt2: #9aa0aa; --accent: #ff9a1f; --err: #ff5b5b; --warn: #ffb347; --ok: #5fd27a; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt); font: 13px/1.4 Rubik, system-ui, sans-serif; overflow: hidden; }
+    #ed { display: grid; grid-template-columns: 132px 1fr 320px; height: 100vh; }
+    #ed-tools { background: var(--panel); border-right: 1px solid var(--edge); padding: 10px 8px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+    #ed-tools button, .ed-btn, #ed-sel button, #ed-files button {
+      display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 9px; border: 0; border-radius: 7px; cursor: pointer;
+      background: rgba(255,255,255,0.05); color: var(--txt); font: inherit; text-align: left;
+    }
+    #ed-tools button:hover, #ed-files button:hover, #ed-sel button:hover { background: rgba(255,255,255,0.1); }
+    #ed-tools button.is-on { background: rgba(255,154,31,0.18); box-shadow: inset 0 0 0 1.5px var(--accent); }
+    #ed-tools button b { display: inline-block; min-width: 18px; padding: 1px 4px; border-radius: 4px; background: rgba(255,255,255,0.12); font-size: 11px; text-align: center; }
+    .ed-sub { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 4px 6px; padding-left: 6px; border-left: 2px solid var(--edge); }
+    .ed-sub[hidden] { display: none; }
+    .ed-sub button { padding: 5px 7px !important; font-size: 12px !important; }
+    .ed-sub i { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+    #ed-center { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    #ed-stage { position: relative; overflow: hidden; flex: 1; min-height: 0; }
+    #ed-palette { flex: none; height: 158px; background: var(--panel); border-top: 1px solid var(--edge); display: flex; flex-direction: column; }
+    .pal-tabs { display: flex; gap: 4px; padding: 6px 8px 4px; }
+    .pal-tabs button { padding: 4px 10px; border: 0; border-radius: 6px; background: rgba(255,255,255,0.05); color: var(--txt2); font: inherit; font-size: 12px; cursor: pointer; }
+    .pal-tabs button.is-on { background: var(--accent); color: #111; }
+    .pal-tiles { display: flex; gap: 6px; padding: 2px 8px 8px; overflow-x: auto; flex: 1; align-items: stretch; }
+    .pal-tile { flex: none; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 3px; border: 0; border-radius: 7px;
+      background: #24282f; color: var(--txt); font: inherit; font-size: 11px; line-height: 1.15; text-align: center; cursor: pointer; }
+    .pal-tile:hover { background: #2e333b; }
+    .pal-tile.is-on { box-shadow: inset 0 0 0 2px var(--accent); background: rgba(255,154,31,0.14); }
+    .pal-tile.is-off { opacity: 0.38; cursor: not-allowed; }
+    .pal-tile img, .pal-wait { width: 84px; height: 63px; object-fit: contain; display: block; }
+    .pal-wait { border-radius: 5px; background: rgba(255,255,255,0.04); }
+    #ed-canvas { display: block; touch-action: none; cursor: default; }
+    #ed-canvas[data-tool="points"], #ed-canvas[data-tool="start"], #ed-canvas[data-tool="objects"], #ed-canvas[data-tool="sections"], #ed-canvas[data-tool="place"] { cursor: crosshair; }
+    #ed-stats { position: absolute; left: 12px; top: 10px; padding: 4px 9px; border-radius: 6px; background: rgba(0,0,0,0.45); color: var(--txt2); font-size: 12px; pointer-events: none; }
+    #ed-toast { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(20px); padding: 9px 16px; border-radius: 8px; background: #2a2f37;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.4); opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; max-width: 80%; }
+    #ed-toast.is-on { opacity: 1; transform: translateX(-50%); }
+    #ed-toast.is-bad { background: #5a2323; }
+    #ed-help { position: absolute; right: 12px; top: 10px; width: 300px; padding: 12px 14px; border-radius: 10px; background: rgba(20,22,26,0.94); box-shadow: 0 6px 24px rgba(0,0,0,0.4); display: none; font-size: 12px; }
+    #ed-help.is-on { display: block; }
+    #ed-help kbd { display: inline-block; min-width: 20px; padding: 0 4px; margin-right: 6px; border-radius: 4px; background: rgba(255,255,255,0.12); text-align: center; font: 11px/18px inherit; }
+    #ed-help div { margin: 3px 0; }
+    #ed-side { background: var(--panel); border-left: 1px solid var(--edge); overflow-y: auto; padding: 10px 12px 20px; display: flex; flex-direction: column; gap: 14px; }
+    #ed-side section h3 { margin: 0 0 8px; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); display: flex; justify-content: space-between; align-items: baseline; }
+    #ed-side section h3 span { color: var(--txt2); letter-spacing: 0; text-transform: none; font-weight: 400; }
+    #ed-side h4 { margin: 0 0 8px; font-size: 13px; }
+    #ed-files { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    #ed-files select { grid-column: 1 / -1; }
+    #ed-files .ed-wide { grid-column: 1 / -1; justify-content: center; background: rgba(255,154,31,0.2) !important; }
+    label { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; color: var(--txt2); font-size: 12px; }
+    input, select { width: 100%; padding: 6px 8px; border: 1px solid var(--edge); border-radius: 6px; background: #121418; color: var(--txt); font: inherit; }
+    input:focus, select:focus { outline: none; border-color: var(--accent); }
+    input.is-bad { border-color: var(--err); }
+    .ed-row { display: flex; gap: 8px; }
+    .ed-row label { flex: 1; min-width: 0; }
+    .ed-muted { color: var(--txt2); margin: 0 0 8px; }
+    .ed-danger { color: #ff8c8c !important; margin-top: 4px; }
+    .ed-err { color: var(--err); } .ed-ok { color: var(--ok); }
+    #ed-issues { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+    #ed-issues li { padding: 6px 8px 6px 10px; border-radius: 6px; background: rgba(255,255,255,0.04); cursor: pointer; border-left: 3px solid var(--warn); }
+    #ed-issues li.is-error { border-left-color: var(--err); }
+    #ed-issues li:hover { background: rgba(255,255,255,0.08); }
+    #ed-sim { display: block; padding: 7px 8px; border-radius: 6px; background: #121418; color: #c8d0da; font: 11px/1.4 Consolas, monospace; word-break: break-all; margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <div id="ed">
+    <nav id="ed-tools"></nav>
+    <main id="ed-center">
+    <div id="ed-stage">
+      <canvas id="ed-canvas"></canvas>
+      <div id="ed-stats"></div>
+      <div id="ed-help">
+        <div><kbd>V</kbd>Выбор: клик — выбрать, тянуть — двигать</div>
+        <div><kbd>P</kbd>Точки: клик у дороги — вставить, тянуть — двигать</div>
+        <div><kbd>S</kbd>Старт: клик по дороге</div>
+        <div><kbd>E</kbd>Секции: тянуть вдоль дороги</div>
+        <div>Лента снизу: клик по картинке, потом по месту на трассе. Деталь остаётся выбранной</div>
+        <div><kbd>R</kbd>повернуть деталь на 15° · <kbd>Shift</kbd>+колесо — плавно</div>
+        <div><kbd>Del</kbd>Удалить выбранное · <kbd>Esc</kbd>снять выбор</div>
+        <div>На трассах из редактора игра ничего не ставит сама</div>
+        <div><kbd>Ctrl+Z</kbd><kbd>Ctrl+Y</kbd>отмена / повтор</div>
+        <div><kbd>Ctrl+S</kbd>сохранить · <kbd>F</kbd>вся трасса</div>
+        <div>Колесо — зум, средняя/правая кнопка или <kbd>Пробел</kbd>+тянуть — сдвиг</div>
+        <div><kbd>H</kbd>скрыть подсказку</div>
+      </div>
+      <div id="ed-toast"></div>
+    </div>
+    <div id="ed-palette"></div>
+    </main>
+    <aside id="ed-side">
+      <section>
+        <h3>Файл</h3>
+        <div id="ed-files">
+          <select id="ed-open"><option value="">Открыть…</option></select>
+          <button type="button" data-file="new">Новая</button>
+          <button type="button" data-file="fit">Вся трасса</button>
+          <button type="button" data-file="save">Сохранить</button>
+          <button type="button" data-file="saveas">Сохранить как</button>
+          <button type="button" data-file="drive" class="ed-wide">Тест-драйв ▶</button>
+        </div>
+      </section>
+      <section><h3>Трасса</h3><div id="ed-track"></div></section>
+      <section><h3>Выбрано</h3><div id="ed-sel"></div></section>
+      <section><h3>Проблемы <span id="ed-issues-head"></span></h3><ul id="ed-issues"></ul></section>
+      <section>
+        <h3>Бот-прогон</h3>
+        <p class="ed-muted">Запуск вручную при работающем dev-сервере:</p>
+        <code id="ed-sim"></code>
+        <div id="ed-files-copy"><button type="button" class="ed-btn" data-copy>Копировать команду</button></div>
+      </section>
+    </aside>
+  </div>
+  <script type="module">
+    import '@fontsource/rubik/400.css';
+    import '@fontsource/rubik/700.css';
+    import { EditorApp } from '../editor/EditorApp.js';
+    const app = new EditorApp(document.getElementById('ed'));
+    document.querySelector('[data-copy]').addEventListener('click', () =>
+      navigator.clipboard?.writeText(document.getElementById('ed-sim').textContent).then(() => app.toast('Команда скопирована')));
+    if (!localStorage.getItem('racingdesert.editor.help-seen')) {
+      document.getElementById('ed-help').classList.add('is-on');
+      localStorage.setItem('racingdesert.editor.help-seen', '1');
+    }
+    window.__editor = app;
+  </script>
+</body>
+</html>

@@ -391,6 +391,26 @@ export class Effects {
     }
   }
 
+  /** Tire puncture on spikes: quick bright pop, ground shock ring, burst of pale air puffs, rubber bits. */
+  tirePop(pos) {
+    const L = this.L, { x, y, z } = pos;
+    this._glow(L.glow, x, y, z, 1.1, 0.07, 3.2, 3.2, 3.0).add = 1;
+    this._spawn(L.ring, x, y + 0.05, z, 0, 0, 0, 0.35, 3.2, 0.9, 0.9, 0.95, 0.5).add = 0;
+    for (let i = 0; i < 14; i++) { // air jet: fast, high drag, expands and fades in ~0.6 s
+      const a = Math.random() * 6.283, sp = rnd(3, 7);
+      const g = rnd(0.85, 1.0);
+      const p = this._spawn(L.smoke, x, y + rnd(0, 0.2), z, Math.cos(a) * sp, rnd(0.6, 2.2), Math.sin(a) * sp,
+        rnd(0.45, 0.8), rnd(0.5, 0.9), g, g, g * 1.04, 0.55);
+      p.drag = 5; p.grow = 3.2; p.lift = 0.3; p.windK = 0.6; p.rotation = rnd(0, 6.28); p.spin = rnd(-1.5, 1.5);
+      p.uvTile = (Math.random() * 4) | 0; p.gy = y - 0.3;
+    }
+    for (let i = 0; i < 6; i++) { // rubber shreds
+      const d = this._cone(_v.set(0, 1, 0), 0.9), g = rnd(0.05, 0.1);
+      const p = this._spawn(L.debris, x, y, z, d.x * rnd(3, 6), d.y * rnd(3, 6), d.z * rnd(3, 6), rnd(0.6, 1), rnd(0.06, 0.12), g, g, g, 1);
+      p.lift = -18; p.bounce = true; p.gy = y - 0.3; p.uvTile = (Math.random() * 4) | 0; p.spin = rnd(-8, 8);
+    }
+  }
+
   sparks(pos, dir, count = 12) {
     _v.copy(dir || _v.set(0, 1, 0));
     if (_v.lengthSq() < 1e-6) _v.set(0, 1, 0);

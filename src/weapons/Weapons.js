@@ -1,14 +1,16 @@
-// Machine gun (hitscan), homing rockets, mines (SPEC.md §10). Damage/explosions are delegated to the game.
+// Machine gun (hitscan), homing rockets, mines (SPEC.md §10), spikes (puncture slowdown). Damage/explosions are delegated to the game.
 import * as THREE from 'three';
 import { QUERY } from '../physics/Physics.js';
-import { createRocketModel, createMineModel } from '../world/props/trackside.js';
+import { createRocketModel, createMineModel, createSpikesModel } from '../world/props/trackside.js';
+import { SLOW_MUL } from '../vehicles/Car.js';
 
-export const AMMO_START = { mg: 180, rocket: 2, mine: 1 };
-export const AMMO_MAX = { mg: 300, rocket: 6, mine: 4 };
+export const AMMO_START = { mg: 180, rocket: 2, mine: 1, spikes: 1 };
+export const AMMO_MAX = { mg: 300, rocket: 6, mine: 4, spikes: 4 };
 
 const MG_INTERVAL = 0.08, MG_RANGE = 60, MG_DAMAGE = 1.5, MG_SPREAD = 0.026;
 const ROCKET_SPEED = 55, ROCKET_TURN = 1.6, ROCKET_LIFE = 3, ROCKET_CONE = Math.cos(THREE.MathUtils.degToRad(25));
 const MINE_ARM = 0.7, MINE_RADIUS = 2.2;
+const SPIKE_ARM = 0.5, SPIKE_RADIUS = 2.0, SPIKE_TTL = 25, SLOW_TIME = 5;
 
 const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _m = new THREE.Vector3();
 
@@ -18,8 +20,10 @@ export class Weapons {
     this.game = game;
     this.rockets = [];
     this.mines = [];
+    this.spikes = [];
     this.rocketProto = createRocketModel();
     this.mineProto = createMineModel();
+    this.spikesProto = createSpikesModel();
     // tracer pool
     const geo = new THREE.BoxGeometry(0.07, 0.07, 1);
     geo.translate(0, 0, 0.5);
@@ -33,14 +37,16 @@ export class Weapons {
 
   initCar(car) {
     car.ammo = { ...AMMO_START };
-    car.wpn = { mgCd: 0, rocketCd: 0, mineCd: 0, prevRocket: false, prevMine: false };
+    car.wpn = { mgCd: 0, rocketCd: 0, mineCd: 0, spikeCd: 0, prevRocket: false, prevMine: false, prevSpikes: false };
   }
 
   reset() {
     for (const r of this.rockets) this._removeRocket(r);
     for (const m of this.mines) this.game.scene.remove(m.mesh);
+    for (const s of this.spikes) this.game.scene.remove(s.mesh);
     this.rockets.length = 0;
     this.mines.length = 0;
+    this.spikes.length = 0;
     this.tracerList.length = 0;
   }
 
@@ -48,15 +54,17 @@ export class Weapons {
     for (const car of this.game.cars) {
       if (!car.alive || !car.ammo || car.finished) continue;
       const c = car.controls, w = car.wpn;
-      w.mgCd -= dt; w.rocketCd -= dt; w.mineCd -= dt;
-      if (this.game.state !== 'racing') { w.prevRocket = c.fireRocket; w.prevMine = c.dropMine; continue; }
+      w.mgCd -= dt; w.rocketCd -= dt; w.mineCd -= dt; w.spikeCd -= dt;
+      if (this.game.state !== 'racing') { w.prevRocket = c.fireRocket; w.prevMine = c.dropMine; w.prevSpikes = c.dropSpikes; continue; }
       if (c.fireMG && w.mgCd <= 0 && car.ammo.mg > 0) { w.mgCd = MG_INTERVAL; car.ammo.mg--; this._fireMG(car); }
       if (c.fireRocket && !w.prevRocket && w.rocketCd <= 0 && car.ammo.rocket > 0) { w.rocketCd = 0.6; car.ammo.rocket--; this._fireRocket(car); }
       if (c.dropMine && !w.prevMine && w.mineCd <= 0 && car.ammo.mine > 0) { w.mineCd = 0.8; car.ammo.mine--; this._dropMine(car); }
-      w.prevRocket = c.fireRocket; w.prevMine = c.dropMine;
+      if (c.dropSpikes && !w.prevSpikes && w.spikeCd <= 0 && car.ammo.spikes > 0) { w.spikeCd = 0.8; car.ammo.spikes--; this._dropSpikes(car); }
+      w.prevRocket = c.fireRocket; w.prevMine = c.dropMine; w.prevSpikes = c.dropSpikes;
     }
     this._stepRockets(dt);
     this._stepMines(dt);
+    this._stepSpikes(dt);
   }
 
   _muzzle(car, which, out) {
@@ -238,6 +246,52 @@ export class Weapons {
         }
       }
     }
+  }
+
+  _dropSpikes(car) {
+    const t = car.body.translation(), { fwd } = car.basis();
+    const mesh = this.spikesProto.clone();
+    const pos = new THREE.Vector3(t.x - fwd.x * 3, 0.02, t.z - fwd.z * 3);
+    mesh.position.copy(pos);
+    mesh.rotation.y = Math.atan2(fwd.x, fwd.z); // strip lies across the road
+    this.game.scene.add(mesh);
+    this.spikes.push({ owner: car, pos, armT: SPIKE_ARM, ttl: SPIKE_TTL, mesh });
+  }
+
+  _stepSpikes(dt) {
+    for (let i = this.spikes.length - 1; i >= 0; i--) {
+      const s = this.spikes[i];
+      if ((s.ttl -= dt) <= 0) { this.game.scene.remove(s.mesh); this.spikes.splice(i, 1); continue; }
+      if ((s.armT -= dt) > 0) continue;
+      for (const c of this.game.cars) {
+        if (!c.alive || c.ghost) continue;
+        const t = c.body.translation();
+        if ((t.x - s.pos.x) ** 2 + (t.z - s.pos.z) ** 2 < SPIKE_RADIUS * SPIKE_RADIUS && t.y < 3) {
+          this.game.scene.remove(s.mesh);
+          this.spikes.splice(i, 1);
+          this._puncture(c, s);
+          break;
+        }
+      }
+    }
+  }
+
+  /** Spikes hit: instant -20% speed, then 5 s reduced top speed/engine (Car.slowT), air puff + pop. */
+  _puncture(car, s) {
+    const g = this.game, v = car.body.linvel();
+    car.body.setLinvel({ x: v.x * SLOW_MUL, y: v.y, z: v.z * SLOW_MUL }, true);
+    car.slowT = SLOW_TIME;
+    // puff at the wheel nearest to the spikes
+    let wp = null, best = Infinity;
+    for (const w of car.wheelState) {
+      const d = (w.x - s.pos.x) ** 2 + (w.z - s.pos.z) ** 2;
+      if (d < best) { best = d; wp = w; }
+    }
+    const p = wp ? new THREE.Vector3(wp.x, Math.max(0.2, wp.y - 0.35), wp.z) : s.pos.clone().setY(0.3);
+    g.fx?.tirePop(p);
+    g.audio.play('tirePop', p);
+    if (car.isPlayer && !car.finished) g.notify('Прокол! −20% скорости на 5 с', 'danger');
+    else if (s.owner.isPlayer && !s.owner.finished && s.owner !== car) g.notify('Шипы сработали', 'info');
   }
 
   /** Called by the game for chain reactions: explosions detonate nearby mines. */

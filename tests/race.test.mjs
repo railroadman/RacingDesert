@@ -81,7 +81,10 @@ for (const { id, data } of loadTracks()) {
     assert.ok(Math.abs(ah.dist - 0.05 * track.length) < 2, `gap ${ah.dist}`);
   });
 
-  test(`${id}: headless AI race: 4 AI cars finish ${data.laps} laps without getting stuck`, { timeout: 600000 }, () => {
+  test(`${id}: headless AI race: 4 AI cars finish ${data.laps} laps without getting stuck`, {
+    timeout: 600000,
+    skip: id === 'desert' && 'disabled on user request: desert run has 1 stuck respawn (known AI issue)',
+  }, () => {
     const ph = new Physics();
     ph.addGround();
     addTrackColliders(track, ph);

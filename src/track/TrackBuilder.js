@@ -9,6 +9,7 @@ import * as TS from '../world/props/trackside.js';
 import * as IND from '../world/props/industrial.js';
 import { riverbedPath } from '../world/Terrain.js';
 import { addTrackColliders, BARRIER_OFFSET } from './colliders.js';
+import { addPlacedProps } from './placedProps.js';
 
 /** Rusty diamond tread plate with painted chevrons; canvas bottom = take-off edge (local +Z of the deck). */
 function rampDeckTexture() {
@@ -57,6 +58,7 @@ export class TrackBuilder {
     this.rng = mulberry32(1337);
     this.occupied = [];      // [x, z, r] decor collision circles
     this.heightAt = () => 0; // terrain height for decor placement (set by the game)
+    this.propObstacles = []; // placed props on the road (editor-made tracks), for the AI
   }
 
   build() {
@@ -67,8 +69,8 @@ export class TrackBuilder {
     this._ramp();
     this._bridge();
     this._factory();
-    this._refinery();
-    this._decor();
+    if (this.track.data.meta?.editor) addPlacedProps(this); // editor-made: only what the author placed
+    else { this._refinery(); this._decor(); }
     return this.group;
   }
 

@@ -3,6 +3,9 @@
 import * as THREE from 'three';
 import { RAPIER, COLLIDE, QUERY } from '../physics/Physics.js';
 
+/** Spikes puncture: speed / top speed / engine factor while car.slowT > 0. */
+export const SLOW_MUL = 0.8;
+
 export const CAR_PARAMS = {
   mass: 1150,
   inertia: { x: 1900, y: 1400, z: 1100 }, // low yaw inertia = quick rotation response
@@ -54,7 +57,7 @@ const _wf = new THREE.Vector3(), _wr = new THREE.Vector3(), _n = new THREE.Vecto
 const _v1 = { x: 0, y: 0, z: 0 }, _v2 = { x: 0, y: 0, z: 0 };
 
 export function makeControls() {
-  return { throttle: 0, brake: 0, steer: 0, handbrake: false, nitro: false, fireMG: false, fireRocket: false, dropMine: false };
+  return { throttle: 0, brake: 0, steer: 0, handbrake: false, nitro: false, fireMG: false, fireRocket: false, dropMine: false, dropSpikes: false };
 }
 
 export class Car {
@@ -103,6 +106,7 @@ export class Car {
     this.slipAngle = 0;
     this.nitroAmount = 1;
     this.nitroActive = false;
+    this.slowT = 0;           // spikes puncture: top speed and engine reduced while > 0 (s)
     this.impactDV = 0;        // horizontal unexpected delta-v of the last step (collisions)
     this._impulse = new THREE.Vector3();
     this._queue = new Float64Array(6 * 16);
@@ -156,8 +160,10 @@ export class Car {
     this.nitroActive = c.nitro && this.nitroAmount > 0.01 && c.throttle > 0.1;
     if (this.nitroActive) this.nitroAmount = Math.max(0, this.nitroAmount - p.nitroDrain * dt);
     else this.nitroAmount = Math.min(1, this.nitroAmount + p.nitroRegen * dt);
-    const top = this.nitroActive ? p.nitroTopSpeed : p.topSpeed;
-    const engine = p.engineForce * (this.nitroActive ? p.nitroForceMul : 1) * Math.max(0, 1 - (Math.max(0, speedF) / top) ** 3);
+    if (this.slowT > 0) this.slowT = Math.max(0, this.slowT - dt);
+    const slow = this.slowT > 0 ? SLOW_MUL : 1;
+    const top = (this.nitroActive ? p.nitroTopSpeed : p.topSpeed) * slow;
+    const engine = p.engineForce * slow * (this.nitroActive ? p.nitroForceMul : 1) * Math.max(0, 1 - (Math.max(0, speedF) / top) ** 3);
 
     // longitudinal demand split
     let driveTotal = 0, brakeTotal = 0;

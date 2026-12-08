@@ -1,0 +1,404 @@
+{
+  "version": 1,
+  "note": "Track geometry (track editor). Closed centripetal Catmull-Rom (THREE.CatmullRomCurve3, closed=true, curveType=centripetal, arcLengthDivisions) through points [x,z], y=0. u = arc-length fraction (curve.getPointAt). offset > 0 = right of driving direction.",
+  "units": "meters",
+  "width": 16,
+  "laps": 5,
+  "curve": {
+    "type": "catmullrom",
+    "curveType": "centripetal",
+    "closed": true,
+    "arcLengthDivisions": 4000
+  },
+  "length": 838.04,
+  "points": [
+    [-100, -70],
+    [-149.5, -49.5],
+    [-170, 0],
+    [-149.5, 49.5],
+    [-100, 70],
+    [-50, 70],
+    [0, 70],
+    [50, 70],
+    [100, 70],
+    [149.5, 49.5],
+    [170, 0],
+    [149.5, -49.5],
+    [100, -70],
+    [50, -70],
+    [-3.33, -70.59],
+    [-9.33, -72.11],
+    [-15.32, -73.98],
+    [-21.32, -75.5],
+    [-27.32, -76.09],
+    [-33.32, -75.53],
+    [-39.32, -74.04],
+    [-45.33, -72.21],
+    [-51.33, -70.73]
+  ],
+  "start": {
+    "u": 0.3499,
+    "s": 293.2,
+    "direction": "increasing-u"
+  },
+  "grid": [
+    {
+      "back": 8,
+      "offset": -3.5
+    },
+    {
+      "back": 8,
+      "offset": 3.5
+    },
+    {
+      "back": 16,
+      "offset": -3.5
+    },
+    {
+      "back": 16,
+      "offset": 3.5
+    }
+  ],
+  "checkpoints": [
+    0.5999,
+    0.8499,
+    0.0999
+  ],
+  "sections": [
+    {
+      "type": "start",
+      "from": 0.2272,
+      "to": 0.4991,
+      "sFrom": 190.4,
+      "sTo": 418.3
+    },
+    {
+      "type": "canyon",
+      "from": 0.4991,
+      "to": 0.2272,
+      "sFrom": 418.3,
+      "sTo": 190.4
+    }
+  ],
+  "barriers": [
+    {
+      "from": 0.2272,
+      "to": 0.4991,
+      "side": "both",
+      "kind": "tires"
+    },
+    {
+      "from": 0.4991,
+      "to": 0.2272,
+      "side": "both",
+      "kind": "rocks"
+    }
+  ],
+  "ramps": [],
+  "barrels": [
+    {
+      "u": 0.6619,
+      "s": 554.7,
+      "offset": 6
+    },
+    {
+      "u": 0.0975,
+      "s": 81.7,
+      "offset": -6
+    }
+  ],
+  "pickups": [
+    {
+      "u": 0.4095,
+      "s": 343.2,
+      "offset": -4,
+      "type": "ammo"
+    },
+    {
+      "u": 0.4095,
+      "s": 343.2,
+      "offset": 0,
+      "type": "rocket"
+    },
+    {
+      "u": 0.4095,
+      "s": 343.2,
+      "offset": 4,
+      "type": "nitro"
+    },
+    {
+      "u": 0.9095,
+      "s": 762.2,
+      "offset": 0,
+      "type": "repair"
+    }
+  ],
+  "props": [
+    {
+      "type": "tree",
+      "u": 0.3375,
+      "s": 282.8,
+      "offset": -18.4,
+      "rot": 0
+    },
+    {
+      "type": "tree",
+      "u": 0.3095,
+      "s": 259.4,
+      "offset": -17.3,
+      "rot": 0
+    },
+    {
+      "type": "tree",
+      "u": 0.2719,
+      "s": 227.9,
+      "offset": -20.4,
+      "rot": 0
+    },
+    {
+      "type": "tree",
+      "u": 0.1023,
+      "s": 85.7,
+      "offset": -21,
+      "rot": 0
+    },
+    {
+      "type": "tree",
+      "u": 0.0292,
+      "s": 24.5,
+      "offset": -18.1,
+      "rot": 0
+    },
+    {
+      "type": "tree",
+      "u": 0.9499,
+      "s": 796.1,
+      "offset": -15.2,
+      "rot": 0
+    },
+    {
+      "type": "tree",
+      "u": 0.937,
+      "s": 785.2,
+      "offset": -19.6,
+      "rot": 0
+    },
+    {
+      "type": "tree",
+      "u": 0.8244,
+      "s": 690.8,
+      "offset": -20.8,
+      "rot": 0
+    },
+    {
+      "type": "tree",
+      "u": 0.7931,
+      "s": 664.6,
+      "offset": -20.7,
+      "rot": 0
+    },
+    {
+      "type": "tree",
+      "u": 0.7866,
+      "s": 659.2,
+      "offset": -27.5,
+      "rot": 0
+    },
+    {
+      "type": "crates",
+      "u": 0.9282,
+      "s": 777.9,
+      "offset": 4.7,
+      "rot": 0
+    },
+    {
+      "type": "crates",
+      "u": 0.5704,
+      "s": 478,
+      "offset": 4.5,
+      "rot": 0
+    },
+    {
+      "type": "container",
+      "u": 0.3691,
+      "s": 309.3,
+      "offset": 14.7,
+      "rot": 0
+    },
+    {
+      "type": "container",
+      "u": 0.4319,
+      "s": 362,
+      "offset": 13.5,
+      "rot": 0
+    },
+    {
+      "type": "container",
+      "u": 0.8366,
+      "s": 701.1,
+      "offset": 13.7,
+      "rot": 0
+    },
+    {
+      "type": "container",
+      "u": 0.1761,
+      "s": 147.6,
+      "offset": 16.6,
+      "rot": 0
+    },
+    {
+      "type": "tower",
+      "u": 0.5168,
+      "s": 433.1,
+      "offset": -16.6,
+      "rot": 0
+    },
+    {
+      "type": "tower",
+      "u": 0.7579,
+      "s": 635.2,
+      "offset": -17,
+      "rot": 0
+    },
+    {
+      "type": "tower",
+      "u": 0.2081,
+      "s": 174.4,
+      "offset": -16.3,
+      "rot": 0
+    },
+    {
+      "type": "tower",
+      "u": 0.2419,
+      "s": 202.7,
+      "offset": -20.3,
+      "rot": 0
+    },
+    {
+      "type": "tower",
+      "u": 0.2591,
+      "s": 217.1,
+      "offset": -13.2,
+      "rot": 0
+    },
+    {
+      "type": "tower",
+      "u": 0.4303,
+      "s": 360.6,
+      "offset": -16.4,
+      "rot": 0
+    },
+    {
+      "type": "tower",
+      "u": 0.7386,
+      "s": 619,
+      "offset": -16.1,
+      "rot": 0
+    },
+    {
+      "type": "tower",
+      "u": 0.8993,
+      "s": 753.7,
+      "offset": -15.5,
+      "rot": 0
+    },
+    {
+      "type": "tower",
+      "u": 0.0031,
+      "s": 2.6,
+      "offset": -14.3,
+      "rot": 0
+    },
+    {
+      "type": "tower",
+      "u": 0.9682,
+      "s": 811.4,
+      "offset": -15.2,
+      "rot": 0
+    },
+    {
+      "type": "tower",
+      "u": 0.9754,
+      "s": 817.4,
+      "offset": -16.2,
+      "rot": 0
+    },
+    {
+      "type": "tower",
+      "u": 0.9819,
+      "s": 822.8,
+      "offset": -16.6,
+      "rot": 0
+    },
+    {
+      "type": "tower",
+      "u": 0.2265,
+      "s": 189.8,
+      "offset": -16.1,
+      "rot": 0
+    },
+    {
+      "type": "tower",
+      "u": 0.224,
+      "s": 187.7,
+      "offset": -17.6,
+      "rot": 0
+    },
+    {
+      "type": "tower",
+      "u": 0.1833,
+      "s": 153.6,
+      "offset": -19.3,
+      "rot": 0
+    },
+    {
+      "type": "tower",
+      "u": 0.1747,
+      "s": 146.4,
+      "offset": -18.1,
+      "rot": 0
+    },
+    {
+      "type": "tower",
+      "u": 0.1679,
+      "s": 140.7,
+      "offset": -18.4,
+      "rot": 0
+    },
+    {
+      "type": "tower",
+      "u": 0.1488,
+      "s": 124.7,
+      "offset": -16.5,
+      "rot": 0
+    },
+    {
+      "type": "tower",
+      "u": 0.143,
+      "s": 119.9,
+      "offset": -17.3,
+      "rot": 0
+    },
+    {
+      "type": "tires",
+      "u": 0.8637,
+      "s": 723.8,
+      "offset": -5.9,
+      "rot": 0
+    },
+    {
+      "type": "tires",
+      "u": 0.012,
+      "s": 10.1,
+      "offset": -5.8,
+      "rot": 0
+    }
+  ],
+  "meta": {
+    "id": "testeditor",
+    "name": "",
+    "subtitle": [],
+    "env": "desert",
+    "editor": 1
+  }
+}

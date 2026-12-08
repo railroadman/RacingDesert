@@ -9,6 +9,7 @@ Source of truth in code: `src/audio/sounds.js` (id, file, bus, volume, loop, max
 | `rocketLauncher` | `rocket_launcher.wav` | sfx | Rocket launched | `Weapons._fireRocket` | 0.8 | no | 110 | done |
 | `explosion` | `explosion.wav` | sfx | Barrel, mine or rocket explosion | `Game.explode` | 0.9 | no | 130 | done |
 | `carExplosion` | `car_explosion.wav` | sfx | Car destroyed | `Game.destroyCar` | 1.0 | no | 160 | done |
+| `tirePop` | synth (`src/audio/synth.js`) | sfx | Car drives over spikes: crack + thump + air hiss | `Weapons._puncture` | 0.8 | no | 80 | done |
 
 Positional sfx fade quadratically with distance from the player car; `Max dist` 0/`-` = non-positional.
 

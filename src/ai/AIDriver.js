@@ -48,6 +48,7 @@ export class AIDriver {
     this.stuckRespawns = 0;
     this.rocketT = 2 + Math.random() * 2;
     this.mineT = 3;
+    this.spikeT = 5;
     this.mgBurst = 0;
     this.decideT = 0;
     this.clearShot = false;
@@ -65,7 +66,7 @@ export class AIDriver {
 
   update(dt) {
     const car = this.car, c = car.controls, g = this.game, t = g.track, P = this.P;
-    c.fireMG = c.fireRocket = c.dropMine = false;
+    c.fireMG = c.fireRocket = c.dropMine = c.dropSpikes = false;
     c.handbrake = false;
     if (!car.alive) { c.throttle = 0; c.brake = 0; c.steer = 0; c.nitro = false; return; }
     const pos = car.body.translation();
@@ -259,7 +260,7 @@ export class AIDriver {
 
   _weapons(dt, pos, fwd) {
     const c = this.car.controls, P = this.P, g = this.game;
-    this.rocketT -= dt; this.mineT -= dt; this.decideT -= dt; this.mgBurst -= dt;
+    this.rocketT -= dt; this.mineT -= dt; this.spikeT -= dt; this.decideT -= dt; this.mgBurst -= dt;
     const mg = this._inCone(pos, fwd, 12, 50);
     if (this.decideT <= 0) {
       this.decideT = 0.2;
@@ -283,16 +284,25 @@ export class AIDriver {
     }
 
     if (this.mineT <= 0 && this.car.ammo.mine > 0) {
-      let tail = false;
-      for (const o of g.cars) {
-        if (o === this.car || !o.alive) continue;
-        const p = o.body.translation();
-        const dx = p.x - pos.x, dz = p.z - pos.z, along = dx * fwd.x + dz * fwd.z;
-        const lat = Math.abs(dx * fwd.z - dz * fwd.x);
-        if (along < -2 && along > -15 && lat < 3) { tail = true; break; }
-      }
-      const drop = tail && (P.mine === 'tail' || Math.random() < 0.15);
+      const drop = this._tail(pos, fwd) && (P.mine === 'tail' || Math.random() < 0.15);
       if (drop) { c.dropMine = true; this.mineT = 4 + Math.random() * 2; } else this.mineT = 0.4;
     }
+
+    if (this.spikeT <= 0 && this.car.ammo.spikes > 0) {
+      const drop = this._tail(pos, fwd) && (P.mine === 'tail' || Math.random() < 0.15);
+      if (drop) { c.dropSpikes = true; this.spikeT = 5 + Math.random() * 3; } else this.spikeT = 0.4;
+    }
+  }
+
+  /** Someone right behind this car (2..15 m back, within 3 m sideways). */
+  _tail(pos, fwd) {
+    for (const o of this.game.cars) {
+      if (o === this.car || !o.alive) continue;
+      const p = o.body.translation();
+      const dx = p.x - pos.x, dz = p.z - pos.z, along = dx * fwd.x + dz * fwd.z;
+      const lat = Math.abs(dx * fwd.z - dz * fwd.x);
+      if (along < -2 && along > -15 && lat < 3) return true;
+    }
+    return false;
   }
 }

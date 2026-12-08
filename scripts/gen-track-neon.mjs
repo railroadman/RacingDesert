@@ -3,7 +3,7 @@
 // Layout: street-grid loop. Bottom start street (east) with a double S-jog, right avenue with S-jogs around an
 // overpass (a cross street bridge spans over the road; the road itself stays flat), top streets with a hairpin
 // dipping into the middle block and an S-wiggle, left avenue with the jump ramp.
-import * as THREE from 'three';
+import { sampler, assembleTrack, formatTrackJson } from '../src/editor/compile.js';
 import { writeFileSync, mkdirSync } from 'node:fs';
 
 const XR = 150, XL = -150, ZB = 95, ZT = -105; // outer avenues
@@ -71,33 +71,11 @@ arc([XL + RC, ZB - RC], RC, Math.PI, H, 3);
 const points = pts.filter((p, i) => i === 0 || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > 1)
   .map(([x, z]) => [+x.toFixed(2), +z.toFixed(2)]);
 
-const ARC_DIV = 4000;
-const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal');
-curve.arcLengthDivisions = ARC_DIV;
-const L = curve.getLength();
-const N = Math.round(L);
-const samples = [];
-for (let i = 0; i < N; i++) samples.push(curve.getPointAt(i / N));
-
-/** u (0..1) of centerline sample closest to (x,z) */
-function uAt(x, z) {
-  let best = 0, bd = Infinity;
-  for (let i = 0; i < N; i++) {
-    const d = (samples[i].x - x) ** 2 + (samples[i].z - z) ** 2;
-    if (d < bd) { bd = d; best = i; }
-  }
-  return best / N;
-}
-const r4 = (v) => +v.toFixed(4);
-const S = (u) => +(u * L).toFixed(1);
-const wrapU = (u) => ((u % 1) + 1) % 1;
+const { L, uAt } = sampler(points);
 
 // Start line on the bottom straight, driving east (+x).
 const uStart = uAt(-60, ZB);
-const sec = (type, x0, z0, x1, z1, extra = {}) => {
-  const from = uAt(x0, z0), to = uAt(x1, z1);
-  return { type, from: r4(from), to: r4(to), sFrom: S(from), sTo: S(to), ...extra };
-};
+const sec = (type, x0, z0, x1, z1, extra = {}) => ({ type, from: uAt(x0, z0), to: uAt(x1, z1), ...extra });
 
 const sections = [
   sec('start', XL + 30, ZB, 100, ZB),
@@ -115,7 +93,7 @@ const barriers = sections.map((s) => ({ from: s.from, to: s.to, side: 'both', ki
 
 // Ramp in the middle of the left avenue (straight from z=-79 to z=69), driving south.
 const uRamp = uAt(XL, -10);
-const ramps = [{ u: r4(uRamp), s: S(uRamp), length: 9, height: 1.1, width: 14, offset: 0 }];
+const ramps = [{ u: uRamp, length: 9, height: 1.1, width: 14, offset: 0 }];
 
 // Explosive barrels: [x, z, offset (m, + = right of driving direction)]
 const barrelSpots = [
@@ -126,7 +104,7 @@ const barrelSpots = [
   [-50, ZT, 6.0], [-52, ZT, 6.4], [-110, ZT, -6.2],
   [XL, -85, 5.8], [XL, 60, -6.0], [XL, 62, -6.3],
 ];
-const barrels = barrelSpots.map(([x, z, off]) => { const u = uAt(x, z); return { u: r4(u), s: S(u), offset: off }; });
+const barrels = barrelSpots.map(([x, z, off]) => ({ u: uAt(x, z), offset: off }));
 
 // Pickups: rocket | mine | ammo | repair | nitro
 const pickupSpots = [
@@ -139,32 +117,11 @@ const pickupSpots = [
   [XL, 40, -3, 'mine'], [XL, 40, 3, 'ammo'],
   [-120, ZB, 0, 'nitro'],
 ];
-const pickups = pickupSpots.map(([x, z, off, type]) => { const u = uAt(x, z); return { u: r4(u), s: S(u), offset: off, type }; });
+const pickups = pickupSpots.map(([x, z, off, type]) => ({ u: uAt(x, z), offset: off, type }));
 
-const lapU = (k) => r4(wrapU(uStart + k));
-const track = {
-  version: 1,
-  note: 'Neon city track geometry (scripts/gen-track-neon.mjs). Closed centripetal Catmull-Rom (THREE.CatmullRomCurve3, closed=true, curveType=centripetal, arcLengthDivisions) through points [x,z], y=0. u = arc-length fraction (curve.getPointAt). offset > 0 = right of driving direction. Do not edit geometry.',
-  units: 'meters',
-  width: 16,
-  laps: 5,
-  curve: { type: 'catmullrom', curveType: 'centripetal', closed: true, arcLengthDivisions: ARC_DIV },
-  length: +L.toFixed(2),
-  points,
-  start: { u: r4(uStart), s: S(uStart), direction: 'increasing-u' },
-  grid: [
-    { back: 8, offset: -3.5 }, { back: 8, offset: 3.5 },
-    { back: 16, offset: -3.5 }, { back: 16, offset: 3.5 },
-  ],
-  checkpoints: [lapU(0.25), lapU(0.5), lapU(0.75)],
-  sections,
-  barriers,
-  ramps,
-  barrels,
-  pickups,
-};
-const json = JSON.stringify(track, null, 2).replace(/\[\s*(-?[\d.]+),\s*(-?[\d.]+)\s*\]/g, '[$1, $2]').replace(/\n/g, '\r\n');
+const track = assembleTrack({ points, width: 16, laps: 5, note: 'Neon city track geometry (scripts/gen-track-neon.mjs). Closed centripetal Catmull-Rom (THREE.CatmullRomCurve3, closed=true, curveType=centripetal, arcLengthDivisions) through points [x,z], y=0. u = arc-length fraction (curve.getPointAt). offset > 0 = right of driving direction. Do not edit geometry.', uStart, sections, barriers, ramps, barrels, pickups });
+const json = formatTrackJson(track);
 const dir = new URL('../src/tracks/neon/', import.meta.url);
 mkdirSync(dir, { recursive: true });
-writeFileSync(new URL('track.json', dir), json + '\r\n');
+writeFileSync(new URL('track.json', dir), json);
 console.log(`neon track.json written: length ${L.toFixed(1)} m, ${points.length} points, start u=${uStart.toFixed(4)}`);

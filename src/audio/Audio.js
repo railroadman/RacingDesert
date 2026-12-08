@@ -1,5 +1,6 @@
 // Web Audio wrapper: buffers from the SOUNDS table, positional gain falloff around the player, music, held loops.
 import { SOUNDS } from './sounds.js';
+import { SYNTH } from './synth.js';
 
 const HOLD_TIME = 0.15; // a held loop (machine gun) stops this long after the last hold() call
 
@@ -25,6 +26,7 @@ export class GameAudio {
     if (!this.ctx) return;
     await Promise.all(Object.entries(SOUNDS).map(async ([id, s]) => {
       try {
+        if (s.synth) { this.buffers[id] = SYNTH[s.synth](this.ctx); return; }
         const data = await (await fetch(s.url)).arrayBuffer();
         this.buffers[id] = await this.ctx.decodeAudioData(data);
       } catch (e) { console.warn(`Sound "${id}" failed to load`, e); }

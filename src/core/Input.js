@@ -34,6 +34,7 @@ export class Input {
     c.fireMG = d.has('KeyJ');
     c.fireRocket = d.has('KeyK');
     c.dropMine = d.has('KeyL');
+    c.dropSpikes = d.has('Semicolon');
   }
 
   dispose() {

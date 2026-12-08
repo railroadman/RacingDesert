@@ -7,6 +7,7 @@ import { mulberry32, makeCanvasTexture, fillPixels, fbm, clamp255 } from '../../
 import { makeCheckerTexture } from '../../world/props/textures.js';
 import { addTrackColliders, BARRIER_OFFSET } from '../../track/colliders.js';
 import { placeBuildings, poleSpots } from './layout.js';
+import { addPlacedProps } from '../../track/placedProps.js';
 
 const NEON = { magenta: '#ff2bd6', cyan: '#22e6ff', amber: '#ffb02e' };
 const ROAD_GLOW = '#c4c6d4';
@@ -99,6 +100,7 @@ export class NeonCityBuilder {
     this.smokeAnchors = [];
     this.rng = mulberry32(2024);
     this.heightAt = () => 0;
+    this.propObstacles = []; // placed props on the road (editor-made tracks), for the AI
   }
 
   build() {
@@ -109,8 +111,8 @@ export class NeonCityBuilder {
     this._ramp();
     this._overpass();
     this._edgeNeon();
-    this._poles();
-    this._buildings();
+    if (this.track.data.meta?.editor) addPlacedProps(this); // editor-made: only what the author placed
+    else { this._poles(); this._buildings(); }
     return this.group;
   }
 
