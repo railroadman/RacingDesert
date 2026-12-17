@@ -16,7 +16,7 @@ export const DESERT_THEME = {
   bloomIntensity: 1.1,
   headlights: false,
   wheelDust: true,
-  tiltShift: true,
+  tiltShift: false,
 };
 
 export const NEON_THEME = {

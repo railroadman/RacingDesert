@@ -479,7 +479,7 @@ export function createStartGantry(width = 16) {
 // ------------------------------------------------------------------ barrels, crates, pickups, weapons
 
 /** Explosive barrel size (model origin = centre of the cylinder). */
-export const BARREL = { radius: 0.42, halfHeight: 0.58 };
+export const BARREL = { radius: 0.55, halfHeight: 0.76 };
 
 const barrelGeo = (centered) => once(`geo:barrel:${centered}`, () => {
   const R = BARREL.radius, H = BARREL.halfHeight * 2;

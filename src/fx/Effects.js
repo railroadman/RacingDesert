@@ -86,6 +86,7 @@ export class Effects {
   /** @param {THREE.Scene} scene */
   constructor(scene) {
     this.scene = scene;
+    this._vd = [0, 0.9, 0.44]; // unit vector from the scene towards the camera, for particle depth sort
     this.renderer = new BatchedRenderer();
     this.renderer.name = 'fx';
     scene.add(this.renderer);
@@ -164,13 +165,18 @@ export class Effects {
 
   _add(update) { const e = { update }; this._emitters.add(e); return e; }
 
-  /** Insertion sort far-to-near for the fixed top-down game camera (pitch ~64 deg, looking north). */
+  setViewDir(yaw, pitch) {
+    const c = Math.cos(pitch);
+    this._vd[0] = -Math.sin(yaw) * c; this._vd[1] = Math.sin(pitch); this._vd[2] = -Math.cos(yaw) * c;
+  }
+
+  /** Insertion sort far-to-near along the follow-camera view direction. */
   _sort(sys) {
-    const ps = sys.particles, n = sys.particleNum;
+    const ps = sys.particles, n = sys.particleNum, [vx, vy, vz] = this._vd;
     for (let i = 1; i < n; i++) {
-      const p = ps[i], k = 0.9 * p.position.y + 0.44 * p.position.z;
+      const p = ps[i], k = vx * p.position.x + vy * p.position.y + vz * p.position.z;
       let j = i - 1;
-      while (j >= 0 && 0.9 * ps[j].position.y + 0.44 * ps[j].position.z > k) { ps[j + 1] = ps[j]; j--; }
+      while (j >= 0 && vx * ps[j].position.x + vy * ps[j].position.y + vz * ps[j].position.z > k) { ps[j + 1] = ps[j]; j--; }
       ps[j + 1] = p;
     }
   }

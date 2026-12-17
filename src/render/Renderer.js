@@ -38,7 +38,7 @@ export class Renderer {
     scene.fog = new THREE.Fog(th.fog, th.fogNear, th.fogFar);
     this.scene = scene;
 
-    this.camera = new THREE.PerspectiveCamera(36, 16 / 9, 1, 900);
+    this.camera = new THREE.PerspectiveCamera(45, 16 / 9, 1, 900);
     this.camera.position.set(0, 50, 25);
     this.camera.lookAt(0, 0, 0);
 

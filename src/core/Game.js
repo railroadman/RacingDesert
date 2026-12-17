@@ -49,7 +49,8 @@ function createPlayerMarker(pitch) {
   fill.position.y = 0.05;
   rim.renderOrder = 998; fill.renderOrder = 999;
   g.add(rim, fill);
-  g.rotation.x = -pitch; // plane normal points at the camera (camera sits south, pitched down)
+  g.rotation.order = 'YXZ';
+  g.rotation.x = -pitch; // plane normal points at the camera (behind the car, pitched down); yaw set per frame
   g.name = 'player-marker';
   return g;
 }
@@ -645,6 +646,7 @@ export class Game {
     const mk = this.marker;
     // "this is you" arrow: only during the countdown and the first MARKER_TIME s of the race
     mk.visible = this.player.alive && (this.state === 'countdown' || (this.state === 'racing' && this.race.time < MARKER_TIME));
+    mk.rotation.y = this.rig.yaw + Math.PI;
     if (mk.visible) { const r = this.player.model.root.position; mk.position.set(r.x, r.y + 4.4 + Math.sin(T * 3.2) * 0.2, r.z); }
     const p = this.player.model.root.position; // interpolated pose, same as the drawn car
     if (this.flags.cam) this.rig.snap(this.flags.cam[0], this.flags.cam[1]);
@@ -653,6 +655,7 @@ export class Game {
       this.rig.orbitAround(dt || 1 / 60, (b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2, 150, 125);
     } else this.rig.follow(dt || 1 / 60, p, this.player.alive ? this.player.body.linvel() : _v.set(0, 0, 0));
     this.view.setShadowFocus(this.rig.target.x, this.rig.target.z);
+    this.fx.setViewDir(this.rig.yaw, this.rig.pitch);
     // look-ahead moves the car far off-centre (up to the screen edge): keep it inside the tilt-shift focus band
     if (this.state === 'menu' || this.flags.cam) this.view.setFocusY(0);
     else { this.camera.updateMatrixWorld(); this.view.setFocusY(_v.set(p.x, p.y, p.z).project(this.camera).y); }
