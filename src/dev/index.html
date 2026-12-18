@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>Dev hub</title>
+  <style>
+    body { margin: 0; background: #1a1220; color: #fff; font: 15px/1.4 system-ui, sans-serif; }
+    main { max-width: 900px; margin: 0 auto; padding: 28px 20px; }
+    h1 { margin: 0 0 4px; font-size: 24px; }
+    p.sub { margin: 0 0 22px; opacity: .65; }
+    h2 { margin: 24px 0 8px; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: #8ef; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+    a.card { display: block; padding: 12px 14px; border-radius: 8px; background: #2b1d38; color: #fff; text-decoration: none; border: 1px solid #44305a; }
+    a.card:hover { background: #3a2850; border-color: #8ef; }
+    a.card b { display: block; margin-bottom: 2px; }
+    a.card span { opacity: .65; font-size: 13px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Dev hub</h1>
+  <p class="sub">Всё для разработки в одном месте. Dev-сервер: <code>npm run dev</code></p>
+
+  <h2>Игра</h2>
+  <div class="grid">
+    <a class="card" href="/?autostart&tune"><b>Игра + тюнинг (Desert)</b><span>Сразу в гонку. Справа панель: скорость, руль, сцепление, камера. Применяется на лету, F2 скрыть</span></a>
+    <a class="card" href="/?autostart&tune&track=neon"><b>Игра + тюнинг (Neon)</b><span>То же на неоновой трассе</span></a>
+    <a class="card" href="/"><b>Игра (обычный запуск)</b><span>С меню, без панели. Сохранённые значения тюнинга не применяются</span></a>
+    <a class="card" href="/?autostart&autopilot&tune"><b>Автопилот + тюнинг</b><span>Машину ведёт AI: смотреть, как меняются параметры</span></a>
+  </div>
+
+  <h2>Камера</h2>
+  <div class="grid">
+    <a class="card" href="/src/dev/camera.html"><b>Угол камеры</b><span>Сцена с машинами и ползунками pitch / dist / FOV / yaw</span></a>
+  </div>
+
+  <h2>Редактор</h2>
+  <div class="grid">
+    <a class="card" href="/src/dev/editor.html"><b>Редактор трасс</b><span>Рисование трассы, объекты, сохранение</span></a>
+  </div>
+
+  <h2>Превью</h2>
+  <div class="grid">
+    <a class="card" href="/src/dev/cars.html"><b>Машины</b><span>Модели и повреждения</span></a>
+    <a class="card" href="/src/dev/fx.html"><b>Эффекты</b><span>Огонь, дым, взрывы</span></a>
+    <a class="card" href="/src/dev/hud.html"><b>HUD</b><span>Интерфейс гонки</span></a>
+    <a class="card" href="/src/dev/stage-demo.html"><b>Stage demo</b><span>Пустая сцена с рендерером игры</span></a>
+  </div>
+</main>
+</body>
+</html>

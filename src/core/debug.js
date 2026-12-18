@@ -3,6 +3,7 @@
 //   ?timescale=N    simulation speed       ?q=low|med|high  render quality
 //   ?cam=x,z        fixed camera target    ?battle      fast-forward ~2 laps of fighting first
 //   ?seed=N         seed Math.random (see main.js)
+//   ?tune           live car/camera tuning panel (src/dev/Tuning.js); dev hub: src/dev/index.html
 //   ?track=id       race track (desert|neon; unknown ids fall back, see src/tracks/ids.js)
 
 export function parseFlags(search = location.search) {
@@ -13,6 +14,7 @@ export function parseFlags(search = location.search) {
     autostart: on('autostart'),
     autopilot: on('autopilot'),
     battle: on('battle'),
+    tune: on('tune'),
     timescale: Math.min(32, Math.max(0.1, Number(p.get('timescale')) || 1)),
     q: ['low', 'med', 'high'].includes(p.get('q')) ? p.get('q') : 'high',
     seed: p.get('seed'),

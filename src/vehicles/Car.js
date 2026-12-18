@@ -30,18 +30,18 @@ export const CAR_PARAMS = {
   reverseForce: 6500,
   reverseTopSpeed: 10,
   engineBrake: 55,
-  muFront: 2.4, // arcade grip: front saturates first, so lateral accel ≈ muFront·g
+  muFront: 2.6, // arcade grip: front saturates first, so lateral accel ≈ muFront·g
   muRear: 2.7,
   handbrakeRearMul: 0.35,
   slideRearMul: 0.9,
   slideAngle: 0.3,
-  cornering: 19500, // lateral stiffness: higher = crisper turn-in
+  cornering: 23000, // lateral stiffness: higher = crisper turn-in
   rolling: 4,
   drag: 0.42,
   downforce: 1.2,
-  steerMaxLow: 0.62,
-  steerMaxHigh: 0.32,
-  steerRate: 16,
+  steerMaxLow: 0.75,
+  steerMaxHigh: 0.52,
+  steerRate: 24,
   forceLift: 0.55,
   airRighting: 2600,
   airYaw: 900,

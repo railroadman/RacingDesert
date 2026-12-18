@@ -1,5 +1,5 @@
 // Track ids and selection rules. Pure (runs in Node tests).
-export const TRACK_IDS = ['desert', 'neon'];
+export const TRACK_IDS = ['desert', 'neon', 'junkyard'];
 export const DEFAULT_TRACK = 'desert';
 
 /** URL request wins if valid, else the stored choice if valid, else the default track. ids: the registry's track ids. */

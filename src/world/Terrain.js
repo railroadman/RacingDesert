@@ -70,14 +70,14 @@ export class Terrain {
         let h = smooth(10.5, 18, d) * (dune + 0.3);
         let rocky = 0;
         if (sec === 'canyon' || sec === 'jump') {
-          const amp = (sec === 'canyon' ? 22 : 12) + 14 * fbm(x / 45, z / 45, { octaves: 3, seed: 4 });
+          const amp = (sec === 'canyon' ? 7 : 4) + 4 * fbm(x / 45, z / 45, { octaves: 3, seed: 4 });
           let cliff = (sec === 'canyon' ? smooth(11.5, 25, d) : smooth(13, 28, d)) * amp; // canyon walls hug the road
-          cliff = Math.floor(cliff / 3.2) * 3.2 + smooth(0, 1, (cliff % 3.2) / 3.2) * 3.2 * 0.6; // strata steps
+          cliff = Math.floor(cliff / 1.2) * 1.2 + smooth(0, 1, (cliff % 1.2) / 1.2) * 1.2 * 0.6; // strata steps
           if (cliff > h) { h = cliff; rocky = smooth(2, 6, cliff); }
         }
         // distant mesas everywhere
         const mesaMask = smooth(0.5, 0.62, fbm(x / 110, z / 110, { octaves: 2, seed: 13 }));
-        const mesa = smooth(60, 85, d) * mesaMask * (16 + 10 * fbm(x / 60, z / 60, { seed: 17 }));
+        const mesa = smooth(60, 85, d) * mesaMask * (5 + 3 * fbm(x / 60, z / 60, { seed: 17 }));
         if (mesa > h) { h = mesa; rocky = Math.max(rocky, smooth(3, 8, mesa)); }
         // industrial pads are flat
         if (sec === 'factory' || sec === 'refinery' || sec === 'start') h *= smooth(30, 70, d);

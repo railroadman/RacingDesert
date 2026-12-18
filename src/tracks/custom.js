@@ -1,5 +1,5 @@
 // Editor-made tracks (src/tracks/custom/<id>.json with a "meta" block). Pure: runs in Node tests and in the dev plugin.
-export const BUILTIN_IDS = ['desert', 'neon'];
+export const BUILTIN_IDS = ['desert', 'neon', 'junkyard'];
 export const ENV_IDS = ['desert', 'neon'];
 
 /** Custom track id: 2-24 chars of a-z, 0-9, '-'; never a built-in id. */

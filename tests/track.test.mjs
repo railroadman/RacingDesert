@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Track, inRange, wrap01 } from '../src/track/Track.js';
 import { loadTracks } from './helpers/tracks.mjs';
 
-const LENGTH_RANGE = { desert: [1050, 1150], neon: [1000, 1400] };
+const LENGTH_RANGE = { desert: [1050, 1150], neon: [1000, 1400], junkyard: [1000, 1400] };
 
 for (const { id, data } of loadTracks()) {
   const track = new Track(data);

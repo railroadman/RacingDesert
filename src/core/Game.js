@@ -168,6 +168,7 @@ export class Game {
     this.input = new Input();
     this.resetRace();
     exposeGame(this);
+    if (this.flags.tune) import('../dev/Tuning.js').then((m) => m.attachTuning(this)); // dev: live tuning panel (?tune)
     this.hud.screens.instant = instant;
     if (this.flags.battle) this._battle();
     else if (this.flags.autostart) this.startRace();

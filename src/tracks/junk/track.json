@@ -1,0 +1,343 @@
+{
+  "version": 1,
+  "note": "Junkyard track geometry (scripts/gen-track-junk.mjs). Closed centripetal Catmull-Rom (THREE.CatmullRomCurve3, closed=true, curveType=centripetal, arcLengthDivisions) through points [x,z], y=0. u = arc-length fraction (curve.getPointAt). offset > 0 = right of driving direction. Do not edit geometry.",
+  "units": "meters",
+  "width": 16,
+  "laps": 5,
+  "curve": {
+    "type": "catmullrom",
+    "curveType": "centripetal",
+    "closed": true,
+    "arcLengthDivisions": 4000
+  },
+  "length": 1209.28,
+  "points": [
+    [-90, 106],
+    [-40, 102],
+    [10, 96],
+    [60, 92],
+    [110, 84],
+    [148, 64],
+    [172, 28],
+    [180, -8],
+    [172, -44],
+    [160, -80],
+    [136, -108],
+    [106, -124],
+    [80, -131],
+    [48, -129],
+    [26, -116],
+    [12, -92],
+    [12, -70],
+    [12, -40],
+    [2.3, -14.7],
+    [-21, -5],
+    [-44.3, -14.7],
+    [-54, -40],
+    [-54, -70],
+    [-54, -92],
+    [-68, -116],
+    [-92, -129],
+    [-120, -128],
+    [-145, -116],
+    [-170, -90],
+    [-176, -56],
+    [-166, -18],
+    [-178, 20],
+    [-176, 60],
+    [-160, 92],
+    [-128, 108]
+  ],
+  "start": {
+    "u": 0.0165,
+    "s": 20,
+    "direction": "increasing-u"
+  },
+  "grid": [
+    {
+      "back": 8,
+      "offset": -3.5
+    },
+    {
+      "back": 8,
+      "offset": 3.5
+    },
+    {
+      "back": 16,
+      "offset": -3.5
+    },
+    {
+      "back": 16,
+      "offset": 3.5
+    }
+  ],
+  "checkpoints": [
+    0.2665,
+    0.5165,
+    0.7665
+  ],
+  "sections": [
+    {
+      "type": "start",
+      "from": 0.9711,
+      "to": 0.0414,
+      "sFrom": 1174.3,
+      "sTo": 50
+    },
+    {
+      "type": "jump",
+      "from": 0.0414,
+      "to": 0.1538,
+      "sFrom": 50,
+      "sTo": 186
+    },
+    {
+      "type": "heaps",
+      "from": 0.1538,
+      "to": 0.3954,
+      "sFrom": 186,
+      "sTo": 478.1
+    },
+    {
+      "type": "incinerator",
+      "from": 0.3954,
+      "to": 0.4607,
+      "sFrom": 478.1,
+      "sTo": 557.1
+    },
+    {
+      "type": "containers",
+      "from": 0.4607,
+      "to": 0.6816,
+      "sFrom": 557.1,
+      "sTo": 824.2
+    },
+    {
+      "type": "heaps",
+      "from": 0.6816,
+      "to": 0.9711,
+      "sFrom": 824.2,
+      "sTo": 1174.3
+    }
+  ],
+  "barriers": [
+    {
+      "from": 0.9711,
+      "to": 0.0414,
+      "side": "both",
+      "kind": "scrap"
+    },
+    {
+      "from": 0.0414,
+      "to": 0.1538,
+      "side": "both",
+      "kind": "scrap"
+    },
+    {
+      "from": 0.1538,
+      "to": 0.3954,
+      "side": "both",
+      "kind": "scrap"
+    },
+    {
+      "from": 0.3954,
+      "to": 0.4607,
+      "side": "both",
+      "kind": "scrap"
+    },
+    {
+      "from": 0.4607,
+      "to": 0.6816,
+      "side": "both",
+      "kind": "scrap"
+    },
+    {
+      "from": 0.6816,
+      "to": 0.9711,
+      "side": "both",
+      "kind": "scrap"
+    }
+  ],
+  "ramps": [
+    {
+      "u": 0.0935,
+      "s": 113,
+      "length": 9,
+      "height": 1.1,
+      "width": 14,
+      "offset": 0
+    }
+  ],
+  "barrels": [
+    {
+      "u": 0.1663,
+      "s": 201,
+      "offset": 5.4
+    },
+    {
+      "u": 0.1696,
+      "s": 205,
+      "offset": 5.8
+    },
+    {
+      "u": 0.2539,
+      "s": 307.1,
+      "offset": -5.6
+    },
+    {
+      "u": 0.2672,
+      "s": 323.1,
+      "offset": -6
+    },
+    {
+      "u": 0.3151,
+      "s": 381.1,
+      "offset": 5.8
+    },
+    {
+      "u": 0.4293,
+      "s": 519.1,
+      "offset": -5.6
+    },
+    {
+      "u": 0.426,
+      "s": 515.1,
+      "offset": -5.2
+    },
+    {
+      "u": 0.5103,
+      "s": 617.1,
+      "offset": 5.8
+    },
+    {
+      "u": 0.5136,
+      "s": 621.1,
+      "offset": 6.1
+    },
+    {
+      "u": 0.574,
+      "s": 694.2,
+      "offset": -5.8
+    },
+    {
+      "u": 0.6476,
+      "s": 783.2,
+      "offset": -5.6
+    },
+    {
+      "u": 0.7171,
+      "s": 867.2,
+      "offset": 5.8
+    },
+    {
+      "u": 0.7204,
+      "s": 871.2,
+      "offset": 5.4
+    },
+    {
+      "u": 0.8222,
+      "s": 994.2,
+      "offset": -5.6
+    },
+    {
+      "u": 0.8313,
+      "s": 1005.2,
+      "offset": 5.6
+    },
+    {
+      "u": 0.8916,
+      "s": 1078.2,
+      "offset": 5.8
+    },
+    {
+      "u": 0.9917,
+      "s": 1199.3,
+      "offset": -5.8
+    },
+    {
+      "u": 0.995,
+      "s": 1203.3,
+      "offset": -5.4
+    }
+  ],
+  "pickups": [
+    {
+      "u": 0.0496,
+      "s": 60,
+      "offset": -4,
+      "type": "ammo"
+    },
+    {
+      "u": 0.0496,
+      "s": 60,
+      "offset": 0,
+      "type": "rocket"
+    },
+    {
+      "u": 0.0496,
+      "s": 60,
+      "offset": 4,
+      "type": "nitro"
+    },
+    {
+      "u": 0.2026,
+      "s": 245.1,
+      "offset": 0,
+      "type": "repair"
+    },
+    {
+      "u": 0.2821,
+      "s": 341.1,
+      "offset": -3,
+      "type": "rocket"
+    },
+    {
+      "u": 0.2821,
+      "s": 341.1,
+      "offset": 3,
+      "type": "mine"
+    },
+    {
+      "u": 0.3747,
+      "s": 453.1,
+      "offset": 0,
+      "type": "ammo"
+    },
+    {
+      "u": 0.4773,
+      "s": 577.1,
+      "offset": -3,
+      "type": "repair"
+    },
+    {
+      "u": 0.4773,
+      "s": 577.1,
+      "offset": 3,
+      "type": "nitro"
+    },
+    {
+      "u": 0.6278,
+      "s": 759.2,
+      "offset": 0,
+      "type": "rocket"
+    },
+    {
+      "u": 0.7105,
+      "s": 859.2,
+      "offset": -3,
+      "type": "mine"
+    },
+    {
+      "u": 0.7105,
+      "s": 859.2,
+      "offset": 3,
+      "type": "ammo"
+    },
+    {
+      "u": 0.8925,
+      "s": 1079.2,
+      "offset": 0,
+      "type": "nitro"
+    }
+  ]
+}

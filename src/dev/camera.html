@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Camera angle test</title>
+  <style>
+    #ui { position: fixed; top: 12px; left: 12px; z-index: 10; background: rgba(0,0,0,.65); color: #fff; font: 14px/1.4 sans-serif;
+      padding: 12px 14px; border-radius: 8px; width: 340px; user-select: none; }
+    #ui label { display: grid; grid-template-columns: 70px 1fr 56px; gap: 8px; align-items: center; margin: 4px 0; }
+    #ui input { width: 100%; }
+    #ui button { margin: 6px 6px 0 0; padding: 4px 10px; cursor: pointer; }
+    #out { margin-top: 8px; font: 13px monospace; color: #8ef; }
+  </style>
+</head>
+<body>
+  <div id="ui">
+    <label>Pitch° <input id="pitch" type="range" min="15" max="90" step="1" value="35" /><b id="pitchV"></b></label>
+    <label>Dist <input id="dist" type="range" min="15" max="90" step="1" value="42" /><b id="distV"></b></label>
+    <label>FOV° <input id="fov" type="range" min="20" max="80" step="1" value="45" /><b id="fovV"></b></label>
+    <label>Yaw° <input id="yaw" type="range" min="-180" max="180" step="1" value="0" /><b id="yawV"></b></label>
+    <div>
+      <button data-p="35">35°</button><button data-p="42">42°</button><button data-p="50">50°</button><button data-p="64">64° (old)</button><button id="reset">reset</button>
+    </div>
+    <div id="out"></div>
+  </div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { createStage } from './stage.js';
+    import { RACERS } from '../gfx/palette.js';
+    import { createCarModel } from '../vehicles/CarModel.js';
+    import { createBarrelModel } from '../world/props/trackside.js';
+
+    const stage = createStage({ view: 'game', ground: true });
+    const { scene, camera } = stage;
+
+    // road strip along X (the car drives east)
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(400, 16), new THREE.MeshStandardMaterial({ color: '#3a3a42', roughness: 0.9 }));
+    road.rotation.x = -Math.PI / 2; road.position.y = 0.02; road.receiveShadow = true; scene.add(road);
+    for (let x = -190; x < 190; x += 8) {
+      const d = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.25), new THREE.MeshBasicMaterial({ color: '#d9d2b0' }));
+      d.rotation.x = -Math.PI / 2; d.position.set(x, 0.03, 0); scene.add(d);
+    }
+    const place = (car, x, z, ry = 0) => { const o = car.root; o.position.set(x, 0.75, z); o.rotation.y = ry; o.traverse((m) => { if (m.isMesh) m.castShadow = true; }); scene.add(o); return car; };
+    place(createCarModel(RACERS[0].kind, RACERS[0]), 0, 0, Math.PI / 2);
+    place(createCarModel(RACERS[1].kind, RACERS[1]), 14, 3, Math.PI / 2);
+    place(createCarModel(RACERS[2].kind, RACERS[2]), -12, -3, Math.PI / 2);
+    for (const [x, z] of [[8, -3], [20, 1], [30, -4], [-20, 2]]) { const b = createBarrelModel(); b.position.set(x, 0.76, z); scene.add(b); }
+
+    const $ = (id) => document.getElementById(id);
+    const ids = ['pitch', 'dist', 'fov', 'yaw'];
+    const read = () => Object.fromEntries(ids.map((k) => [k, +$(k).value]));
+    function apply() {
+      const v = read();
+      for (const k of ids) $(k + 'V').textContent = v[k];
+      camera.fov = v.fov; camera.updateProjectionMatrix();
+      const p = THREE.MathUtils.degToRad(v.pitch), y = THREE.MathUtils.degToRad(v.yaw);
+      camera.position.set(Math.sin(y) * Math.cos(p) * v.dist, Math.sin(p) * v.dist, Math.cos(y) * Math.cos(p) * v.dist);
+      camera.lookAt(0, 0, 0);
+      $('out').textContent = `pitch=${v.pitch}  dist=${v.dist}  fov=${v.fov}`;
+    }
+    for (const k of ids) $(k).addEventListener('input', apply);
+    document.querySelectorAll('button[data-p]').forEach((b) => b.addEventListener('click', () => { $('pitch').value = b.dataset.p; apply(); }));
+    $('reset').addEventListener('click', () => { $('pitch').value = 35; $('dist').value = 42; $('fov').value = 45; $('yaw').value = 0; apply(); });
+    stage.onUpdate(apply); // stage.js positions the camera once at start; keep sliders authoritative
+    stage.start();
+  </script>
+</body>
+</html>

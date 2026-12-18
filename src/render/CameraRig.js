@@ -4,15 +4,15 @@ import * as THREE from 'three';
 export class CameraRig {
   constructor(camera) {
     this.camera = camera;
-    this.pitch = THREE.MathUtils.degToRad(35); // was 64: lower, more tilted view like reference.png
-    this.baseDist = 42; // was 57: closer, wider FOV compensates
-    this.maxDist = 54; // was 70
+    this.pitch = THREE.MathUtils.degToRad(35); // chosen in src/dev/camera.html
+    this.baseDist = 64; // chosen in src/dev/camera.html
+    this.maxDist = 64; // = baseDist: no speed zoom
     this.target = new THREE.Vector3();
     this.look = new THREE.Vector3();
     this.dist = this.baseDist;
     this.shakeAmp = 0;
     this.orbit = null; // menu orbit state
-    this.yaw = Math.PI; // camera azimuth = car heading it looks along (PI = north-up)
+    this.yaw = Math.PI + THREE.MathUtils.degToRad(59); // fixed camera azimuth (PI = north-up), chosen in src/dev/camera.html
   }
 
   snap(x, z, heading) { this.target.set(x, 0, z); this.look.set(0, 0, 0); if (heading !== undefined) this.yaw = heading; this._apply(0); }
@@ -26,7 +26,7 @@ export class CameraRig {
     const k = 1 - Math.exp(-dt * 4);
     this.look.x += (vel.x * 0.9 - this.look.x) * (1 - Math.exp(-dt * 1.6));
     this.look.z += (vel.z * 0.9 - this.look.z) * (1 - Math.exp(-dt * 1.6));
-    const lx = THREE.MathUtils.clamp(this.look.x, -22, 22), lz = THREE.MathUtils.clamp(this.look.z, -16, 16);
+    const lx = 0, lz = 0; // look-ahead disabled: camera stays centred on the car
     this.target.x += (pos.x + lx - this.target.x) * k;
     this.target.z += (pos.z + lz - this.target.z) * k;
     const speed = Math.hypot(vel.x, vel.z);

@@ -1,7 +1,7 @@
 // Track data files for parametrized tests (Node has no Vite JSON import).
 import { readFileSync, existsSync } from 'node:fs';
 
-export const TRACK_FILES = { desert: 'track.json', neon: 'src/tracks/neon/track.json' };
+export const TRACK_FILES = { desert: 'track.json', neon: 'src/tracks/neon/track.json', junkyard: 'src/tracks/junk/track.json' };
 
 /** Every track whose data file exists: [{ id, data }]. */
 export function loadTracks() {

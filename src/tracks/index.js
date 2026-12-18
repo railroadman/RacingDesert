@@ -1,6 +1,7 @@
 // Track registry: geometry data, theme and scene factories per track id (browser only: imports JSON).
 import desertData from '../../track.json';
 import neonData from './neon/track.json';
+import junkData from './junk/track.json';
 import { TrackBuilder } from '../track/TrackBuilder.js';
 import { Terrain } from '../world/Terrain.js';
 import { NeonGround } from './neon/NeonGround.js';
@@ -23,9 +24,11 @@ export const ENVS = {
   },
 };
 
+// TEMP: junkyard runs on the desert scene factories until JunkBuilder/JunkGround exist.
 const TRACKS = {
   desert: { id: 'desert', name: 'Пустыня', subtitle: ['Рыжий каньон', 'Нефтезавод'], data: desertData, ...ENVS.desert },
   neon: { id: 'neon', name: 'Ночной город', subtitle: ['Неоновые кварталы', 'Эстакада', 'Шпилька'], data: neonData, ...ENVS.neon },
+  junkyard: { id: 'junkyard', name: 'Свалка', subtitle: ['Мусорные горы', 'Контейнерный двор', 'Мусоросжигатель'], data: junkData, ...ENVS.desert },
 };
 // editor-made tracks: src/tracks/custom/<id>.json (picked up without code changes)
 for (const t of customTracks(import.meta.glob('./custom/*.json', { eager: true }))) TRACKS[t.id] = { ...t, ...ENVS[t.env] };
